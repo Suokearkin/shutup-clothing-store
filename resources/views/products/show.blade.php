@@ -7,12 +7,14 @@
 @csrf
 
 <div class="pt-16 pb-28">
-    <div class="max-w-[900px] mx-auto">
-        @foreach ($product->images as $img)
-            <div class="bg-[#f4f4f4] overflow-hidden mb-1">
-                <img src="{{ $img }}" alt="{{ $product->title }} {{ $loop->iteration }}" class="w-full h-auto object-cover">
-            </div>
-        @endforeach
+    <div class="max-w-[900px] mx-auto overflow-hidden" id="pdp-gallery">
+        <div class="flex transition-transform duration-400 ease-out" id="pdp-gallery-track">
+            @foreach ($product->images as $img)
+                <div class="w-full shrink-0 bg-[#f4f4f4]">
+                    <img src="{{ $img }}" alt="{{ $product->title }} {{ $loop->iteration }}" class="w-full h-auto object-cover">
+                </div>
+            @endforeach
+        </div>
     </div>
 
     <div class="max-w-[420px] mx-auto px-5 pt-6 text-center">
@@ -48,11 +50,11 @@
         </button>
 
         @if (! empty($product->sizes))
-            <div class="flex-1 flex items-center justify-center gap-2 overflow-x-auto">
+            <div class="flex items-center justify-center gap-2">
                 @foreach ($product->sizes as $size)
                     <label class="cursor-pointer shrink-0">
                         <input type="radio" name="size" value="{{ $size }}" class="peer sr-only" @checked($loop->first) required>
-                        <span class="w-9 h-9 flex items-center justify-center rounded-full border border-[#e5e5e5] text-[11px] peer-checked:bg-[#111] peer-checked:text-white peer-checked:border-[#111] transition-colors">
+                        <span class="w-9 h-9 flex items-center justify-center rounded-full border border-[#e5e5e5] text-[11px] text-blue-600 peer-checked:bg-[#111] peer-checked:text-white peer-checked:border-[#111] transition-colors">
                             {{ $size }}
                         </span>
                     </label>
@@ -66,6 +68,16 @@
             @if ($product->available) Add to cart &middot; ${{ number_format($product->price, 2) }} @else Sold out @endif
         </button>
     </div>
+
+    @if (count($product->images) > 1)
+        <div class="max-w-[420px] mx-auto flex items-center gap-2 mt-2" style="padding-left: 56px;">
+            <button type="button" id="pdp-prev" class="shrink-0 text-[#999] hover:text-[#111]" aria-label="Previous image">&#9664;</button>
+            <div class="flex-1 h-1 rounded-full bg-[#eee] overflow-hidden">
+                <div id="pdp-progress" class="h-full bg-[#999] transition-all duration-300" style="width: {{ 100 / count($product->images) }}%;"></div>
+            </div>
+            <button type="button" id="pdp-next" class="shrink-0 text-[#999] hover:text-[#111]" aria-label="Next image">&#9654;</button>
+        </div>
+    @endif
 </div>
 
 </form>
@@ -103,6 +115,33 @@
     })();
 </script>
 @endif
+
+<script>
+    (function () {
+        var track = document.getElementById('pdp-gallery-track');
+        var prev = document.getElementById('pdp-prev');
+        var next = document.getElementById('pdp-next');
+        var progress = document.getElementById('pdp-progress');
+        if (!track || !prev || !next) return;
+        var total = track.children.length;
+        var index = 0;
+        function render() {
+            track.style.transform = 'translateX(-' + (index * 100) + '%)';
+            if (progress) {
+                progress.style.width = (100 / total) + '%';
+                progress.style.marginLeft = (index * (100 / total)) + '%';
+            }
+        }
+        prev.addEventListener('click', function () {
+            index = (index - 1 + total) % total;
+            render();
+        });
+        next.addEventListener('click', function () {
+            index = (index + 1) % total;
+            render();
+        });
+    })();
+</script>
 
 <script>
     (function () {
