@@ -16,7 +16,18 @@
         .site-header.is-transparent { background: transparent; color: #fff; }
         .site-header.is-solid { background: rgba(255,255,255,.95); backdrop-filter: blur(4px); border-bottom: 1px solid #eee; color: #111; }
         .site-header a, .site-header button { color: inherit; }
-        .logo-fly { height: 28px; width: auto; display: inline-block; }
+        .logo-fly { height: 28px; width: auto; display: inline-block; perspective: 200px; }
+        .logo-fly__wing { transform-box: fill-box; animation: logo-flap 1.8s ease-in-out infinite; }
+        .logo-fly__wing--left { transform-origin: 100% 50%; }
+        .logo-fly__wing--right { transform-origin: 0% 50%; animation-name: logo-flap-right; }
+        @keyframes logo-flap {
+            0%, 100% { transform: scaleX(1) rotateY(0deg); }
+            50% { transform: scaleX(0.82) rotateY(28deg); }
+        }
+        @keyframes logo-flap-right {
+            0%, 100% { transform: scaleX(1) rotateY(0deg); }
+            50% { transform: scaleX(0.82) rotateY(-28deg); }
+        }
         .sidebar-drawer { position: fixed; inset: 0; z-index: 100; visibility: hidden; }
         .sidebar-drawer.is-open { visibility: visible; }
         .sidebar-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.5); opacity: 0; transition: opacity .3s; }
@@ -42,12 +53,14 @@
             <button type="button" id="menu-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-controls="menu-drawer">Menu</button>
         </div>
         <a href="{{ route('home') }}" class="absolute left-1/2 -translate-x-1/2" aria-label="PCMKR KH — home">
-            <svg class="logo-fly" viewBox="128.36 272.39 336.74 298.65" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
-                <path d="M451.9,290.7h0c7.9,1.3,9.9,11.7,3,15.8l-6.5,3.9c-7.1,7.3-14.6,13.6-22.8,19.5l-12.8,9.3-7,5.5-9.8,8.7c-5.5,4.9-10,10.7-13.3,17.3l-12,23.8c-10.7,21.2-34.5,37-58.5,38.9-1.2,0-2.9-.8-3.3-1.6-1.6-3,4.6-9.2,8.4-12.8s16.9-18.2,14.6-23.7c-2.4-5.9-6.9-8.6-12.9-10.4-11.4-3.3-28.5,4.3-38.9,10.1s-32.6,19.6-35.8,32c-1.4,5.5,2.3,9.6,7.7,11.5l7.7,2.8c14,5.1,27.5,11.6,40.1,19.4l29.2,18c9.9,6.1,11.6,8,19.2,17,8.1,9.7,12.8,21.5,11.8,34.2s-7.1,23.7-17.7,30.1-15.6,5.4-24,4c-21.8-3.6-40.9-24.7-50.9-43.4l-5.3-9.8-5.2-12c-.7-1.6,0-3.5,1.7-4s4,.9,5.3,2.2l14.4,14.1c5.8,5.7,12.1,10.6,19.8,13.6l8.1,2.3c2.9.8,6.4-.3,8-3,4.4-7.6-6-21.6-12.2-27.7l-11.7-11.3c-4-3.8-.7-2.4-5.2-5.4-11.1-7.4-19.5-2.8-29.2-7.2-3.8-1.7-7-4-8.7-7.9l-5.6-12.9c-4.3-7.9-11.2-13.7-18.2-19.2s-6.3-3.1-7-1.3,0,1.9.4,2.4c4.9,6.3,10.1,14.2,6.6,20.2s-4.4,2.3-6.2,1.1c-4.5-3-2.7-2.6-6.5-5.9s-4.7-1.9-6.7,0-3.5,5.9-4.1,9.4c-1.5,9.7-1.6,15,1.9,24.1s1.6,3,2.5,3.5c3.8,2,7.1-1,10-4.5s5.5-5.2,6.5-4.2c3.1,3.4-10.8,31.5-20.6,26.8-3.8-1.8-6.5-5.4-8-9.5-4.8-13-5.9-22.2-5.7-36.1s.9-15.2,4.4-22.3,7.5-9.6,12.2-13.6c6.9-5.7,5.5-16,1.8-24s-6-12.3-9.7-18.2-7.2-9.5-12.8-12.4-2.5-.4-3.2.6c-4.5,5.5,1.7,14.8,3.7,19.4l2.9,6.7c.5,1.3.2,3.9-1.4,4-4.5.1-13.6-14.4-16.1-21l-3.1-7.9-3.2-9.4c-6.2-19.4-13.1-38.3-21.3-57-2.7-6.3-8.2-19.7-5.7-23.1s8.9-1.3,13.8.5,9.1,4.1,13.5,7.1c30.1,20.8,52.1,56.4,56.1,92.9l.5,11,.3,8.1c.2,4.8,1.5,10.4,5.6,13.5s4.3-1.1,5.3-2.8c9.9-17.1,20.8-33.4,34.4-47.8l5.7-9,12.2-11.7c26.4-23.4,58.1-41.4,92.9-48.9,18.6-4,37.4-5.2,56.4-4.3l13.4.7,6.5.9Z" />
+            @php $flyPath = 'M451.9,290.7h0c7.9,1.3,9.9,11.7,3,15.8l-6.5,3.9c-7.1,7.3-14.6,13.6-22.8,19.5l-12.8,9.3-7,5.5-9.8,8.7c-5.5,4.9-10,10.7-13.3,17.3l-12,23.8c-10.7,21.2-34.5,37-58.5,38.9-1.2,0-2.9-.8-3.3-1.6-1.6-3,4.6-9.2,8.4-12.8s16.9-18.2,14.6-23.7c-2.4-5.9-6.9-8.6-12.9-10.4-11.4-3.3-28.5,4.3-38.9,10.1s-32.6,19.6-35.8,32c-1.4,5.5,2.3,9.6,7.7,11.5l7.7,2.8c14,5.1,27.5,11.6,40.1,19.4l29.2,18c9.9,6.1,11.6,8,19.2,17,8.1,9.7,12.8,21.5,11.8,34.2s-7.1,23.7-17.7,30.1-15.6,5.4-24,4c-21.8-3.6-40.9-24.7-50.9-43.4l-5.3-9.8-5.2-12c-.7-1.6,0-3.5,1.7-4s4,.9,5.3,2.2l14.4,14.1c5.8,5.7,12.1,10.6,19.8,13.6l8.1,2.3c2.9.8,6.4-.3,8-3,4.4-7.6-6-21.6-12.2-27.7l-11.7-11.3c-4-3.8-.7-2.4-5.2-5.4-11.1-7.4-19.5-2.8-29.2-7.2-3.8-1.7-7-4-8.7-7.9l-5.6-12.9c-4.3-7.9-11.2-13.7-18.2-19.2s-6.3-3.1-7-1.3,0,1.9.4,2.4c4.9,6.3,10.1,14.2,6.6,20.2s-4.4,2.3-6.2,1.1c-4.5-3-2.7-2.6-6.5-5.9s-4.7-1.9-6.7,0-3.5,5.9-4.1,9.4c-1.5,9.7-1.6,15,1.9,24.1s1.6,3,2.5,3.5c3.8,2,7.1-1,10-4.5s5.5-5.2,6.5-4.2c3.1,3.4-10.8,31.5-20.6,26.8-3.8-1.8-6.5-5.4-8-9.5-4.8-13-5.9-22.2-5.7-36.1s.9-15.2,4.4-22.3,7.5-9.6,12.2-13.6c6.9-5.7,5.5-16,1.8-24s-6-12.3-9.7-18.2-7.2-9.5-12.8-12.4-2.5-.4-3.2.6c-4.5,5.5,1.7,14.8,3.7,19.4l2.9,6.7c.5,1.3.2,3.9-1.4,4-4.5.1-13.6-14.4-16.1-21l-3.1-7.9-3.2-9.4c-6.2-19.4-13.1-38.3-21.3-57-2.7-6.3-8.2-19.7-5.7-23.1s8.9-1.3,13.8.5,9.1,4.1,13.5,7.1c30.1,20.8,52.1,56.4,56.1,92.9l.5,11,.3,8.1c.2,4.8,1.5,10.4,5.6,13.5s4.3-1.1,5.3-2.8c9.9-17.1,20.8-33.4,34.4-47.8l5.7-9,12.2-11.7c26.4-23.4,58.1-41.4,92.9-48.9,18.6-4,37.4-5.2,56.4-4.3l13.4.7,6.5.9Z'; @endphp
+            <svg class="logo-fly" viewBox="128.36 272.39 336.74 298.65" xmlns="http://www.w3.org/2000/svg" fill="currentColor" style="overflow: visible;">
+                <path class="logo-fly__wing logo-fly__wing--left" d="{{ $flyPath }}" style="clip-path: inset(0 50% 0 0);" />
+                <path class="logo-fly__wing logo-fly__wing--right" d="{{ $flyPath }}" style="clip-path: inset(0 0 0 50%);" />
             </svg>
         </a>
         <div class="min-w-[90px] flex items-center gap-5 justify-end">
-            <a href="{{ route('pages.contact') }}" class="hidden sm:inline text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Account</a>
+            <a href="{{ auth()->check() ? route('account.show') : route('login') }}" class="hidden sm:inline text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Account</a>
             <a href="{{ route('cart.index') }}" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Bag</a>
         </div>
     </header>

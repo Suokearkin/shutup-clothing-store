@@ -3,7 +3,45 @@
 @section('title', 'PCMKR KH')
 
 @section('content')
-<section class="relative w-full overflow-hidden bg-black flex items-end" style="height: 100svh; min-height: 420px;">
+<section class="relative w-full overflow-hidden bg-black flex items-end" style="height: 100svh; min-height: 420px;" data-film-section>
+    <img src="https://kh.pcmkr.art/cdn/shop/files/alive-again-hero-poster.jpg?v=1794030370&width=2000" alt="" class="absolute inset-0 w-full h-full object-cover">
+    <div class="absolute inset-0 bg-black/35"></div>
+    <div class="relative z-10 w-full" style="padding: 0 32px 48px;">
+        <p class="text-white uppercase" style="font-size: 10px; letter-spacing: 0.2em;">A film by PCMKR</p>
+        <h2 class="text-white mt-2" style="font-size: 34px; line-height: 1.1;">Sdach Game Express</h2>
+        <button type="button" id="watch-film-btn" class="mt-6 inline-flex items-center gap-2 bg-white text-[#111] uppercase rounded-full hover:opacity-80 transition-opacity"
+                style="font-size: 11px; letter-spacing: .1em; font-weight: 500; padding: 14px 28px;">
+            <svg viewBox="0 0 24 24" fill="currentColor" class="w-3 h-3"><path d="M8 5.2v13.6L19 12z"></path></svg>
+            Watch the film
+        </button>
+    </div>
+</section>
+
+<div id="film-modal" class="hidden fixed inset-0 z-[200] bg-black">
+    <button type="button" id="film-close" class="absolute top-6 left-6 z-10 w-9 h-9 rounded-full border border-white/50 bg-black/55 text-white flex items-center justify-center" aria-label="Stop the film">&times;</button>
+    <div class="absolute inset-0 flex items-center justify-center">
+        <div class="relative w-full" style="max-width: 900px; aspect-ratio: 16/9;" id="film-frame"></div>
+    </div>
+</div>
+<script>
+    (function () {
+        var openBtn = document.getElementById('watch-film-btn');
+        var closeBtn = document.getElementById('film-close');
+        var modal = document.getElementById('film-modal');
+        var frame = document.getElementById('film-frame');
+        var embedSrc = 'https://www.youtube.com/embed/Hw1pFejbPmw?autoplay=1&mute=1&rel=0&modestbranding=1&playsinline=1';
+        openBtn.addEventListener('click', function () {
+            frame.innerHTML = '<iframe class="absolute inset-0 w-full h-full" src="' + embedSrc + '" title="Sdach Game Express" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen></iframe>';
+            modal.classList.remove('hidden');
+        });
+        closeBtn.addEventListener('click', function () {
+            modal.classList.add('hidden');
+            frame.innerHTML = '';
+        });
+    })();
+</script>
+
+<section id="alive-again-hero" class="relative w-full overflow-hidden bg-black flex items-end" style="height: 100svh; min-height: 420px;">
     <div class="absolute inset-0">
         <video
             class="absolute inset-0 w-full h-full object-cover"
@@ -63,15 +101,29 @@
 
 @php $feedImages = collect($products)->pluck('images')->flatten()->filter()->take(8); @endphp
 @if ($feedImages->isNotEmpty())
-<section class="stf border-t border-[#eee] py-8">
-    <div class="flex overflow-x-auto gap-1 px-1 snap-x snap-mandatory" style="scrollbar-width: none;">
-        @foreach ($feedImages as $img)
-            <a href="{{ route('home') }}#catalog" class="shrink-0 snap-start relative overflow-hidden bg-white" style="width: 62vw; max-width: 340px; aspect-ratio: 900/1200;">
+<section class="stf border-t border-[#eee] py-8 overflow-hidden">
+    <div class="stf__track flex gap-1 px-1" id="stf-track">
+        @foreach ($feedImages->concat($feedImages) as $img)
+            <a href="{{ route('home') }}#catalog" class="stf__card shrink-0 relative overflow-hidden bg-white" style="width: 62vw; max-width: 340px; aspect-ratio: 900/1200;">
                 <img src="{{ $img }}" alt="" class="absolute inset-0 w-full h-full object-cover">
             </a>
         @endforeach
     </div>
 </section>
+<style>
+    .stf__track { width: max-content; animation: stf-scroll 32s linear infinite; }
+    .stf:hover .stf__track { animation-play-state: paused; }
+</style>
+<script>
+    (function () {
+        var track = document.getElementById('stf-track');
+        if (!track) return;
+        var half = track.scrollWidth / 2;
+        var styleEl = document.createElement('style');
+        styleEl.textContent = '@keyframes stf-scroll { from { transform: translateX(0); } to { transform: translateX(-' + half + 'px); } }';
+        document.head.appendChild(styleEl);
+    })();
+</script>
 @endif
 
 <a href="#catalog" id="shop-alive-again" class="hidden fixed z-30 border border-white text-white uppercase hover:bg-white hover:text-[#111] transition-colors duration-300"
@@ -81,7 +133,7 @@
 <script>
     (function () {
         var btn = document.getElementById('shop-alive-again');
-        var hero = document.querySelector('section.relative.bg-black');
+        var hero = document.getElementById('alive-again-hero');
         if (!btn || !hero) return;
         function onScroll() {
             var r = hero.getBoundingClientRect();
