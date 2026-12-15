@@ -37,7 +37,6 @@
         .sidebar-drawer__panel { position: absolute; inset: 0; color: #fff; padding: 24px; display: flex; flex-direction: column; opacity: 0; transition: opacity .3s; }
         .sidebar-drawer.is-open .sidebar-drawer__panel { opacity: 1; }
         .sidebar-drawer__link { display: block; padding: 8px 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
-        .sidebar-drawer__link.is-active { color: #999; }
         .sidebar-drawer__close { position: absolute; top: 24px; right: 24px; color: #fff; }
         .sidebar-drawer__email-row { display: flex; align-items: center; gap: 8px; border-top: 1px solid rgba(255,255,255,.25); padding-top: 14px; }
         .sidebar-drawer__email-input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
@@ -90,7 +89,7 @@
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2" y1="2" x2="16" y2="16"></line><line x1="16" y1="2" x2="2" y2="16"></line></svg>
             </button>
             <nav class="mt-16">
-                <a href="{{ route('home') }}" class="sidebar-drawer__link {{ $isHome ? 'is-active' : '' }}">Home</a>
+                <a href="{{ route('home') }}" class="sidebar-drawer__link">Home</a>
                 <a href="{{ route('home') }}#catalog" class="sidebar-drawer__link">Catalog</a>
                 <a href="{{ route('pages.contact') }}" class="sidebar-drawer__link">Contact</a>
             </nav>
