@@ -17,6 +17,20 @@
         .site-header.is-solid { background: rgba(255,255,255,.95); backdrop-filter: blur(4px); border-bottom: 1px solid #eee; color: #111; }
         .site-header a, .site-header button { color: inherit; }
         .logo-fly { height: 28px; width: auto; display: inline-block; }
+        .sidebar-drawer { position: fixed; inset: 0; z-index: 100; visibility: hidden; }
+        .sidebar-drawer.is-open { visibility: visible; }
+        .sidebar-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.5); opacity: 0; transition: opacity .3s; }
+        .sidebar-drawer.is-open .sidebar-drawer__overlay { opacity: 1; }
+        .sidebar-drawer__panel { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; max-width: 420px; background: #111; color: #fff; padding: 32px 38px; transform: translateX(100%); transition: transform .35s ease; display: flex; flex-direction: column; }
+        .sidebar-drawer.is-open .sidebar-drawer__panel { transform: translateX(0); }
+        .sidebar-drawer__link { display: block; padding: 10px 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
+        .sidebar-drawer__link.is-active { color: #999; }
+        .sidebar-drawer__close { position: absolute; top: 24px; right: 24px; color: #fff; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
+        .sidebar-drawer__email-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,.3); padding-bottom: 6px; }
+        .sidebar-drawer__email-input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
+        .sidebar-drawer__email-input::placeholder { color: rgba(255,255,255,.5); }
+        .sidebar-drawer__email-btn { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #fff; white-space: nowrap; }
+        .sidebar-drawer__email-consent { display: flex; align-items: flex-start; gap: 8px; font-size: 10px; color: rgba(255,255,255,.7); margin-top: 14px; }
     </style>
 </head>
 <body class="bg-white text-[#111] min-h-screen flex flex-col">
@@ -26,12 +40,6 @@
     <header class="site-header {{ $isHome ? 'is-transparent' : 'is-solid' }}" id="site-header">
         <div class="min-w-[90px] flex items-center relative">
             <button type="button" id="menu-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-controls="menu-drawer">Menu</button>
-            <div id="menu-drawer" class="hidden absolute top-10 left-0 bg-white text-[#111] border border-[#e5e5e5] min-w-[160px] py-2 z-50 shadow-sm">
-                <a href="{{ route('home') }}" class="block px-4 py-2 text-[11px] uppercase tracking-[0.1em] hover:bg-[#f5f5f5]">Shop</a>
-                <a href="{{ route('pages.shipping') }}" class="block px-4 py-2 text-[11px] uppercase tracking-[0.1em] hover:bg-[#f5f5f5]">Shipping</a>
-                <a href="{{ route('pages.contact') }}" class="block px-4 py-2 text-[11px] uppercase tracking-[0.1em] hover:bg-[#f5f5f5]">Contact</a>
-                <a href="{{ route('pages.terms') }}" class="block px-4 py-2 text-[11px] uppercase tracking-[0.1em] hover:bg-[#f5f5f5]">Terms</a>
-            </div>
         </div>
         <a href="{{ route('home') }}" class="absolute left-1/2 -translate-x-1/2" aria-label="PCMKR KH — home">
             <svg class="logo-fly" viewBox="128.36 272.39 336.74 298.65" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
@@ -43,6 +51,31 @@
             <a href="{{ route('cart.index') }}" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Bag</a>
         </div>
     </header>
+
+    <div id="menu-drawer" class="sidebar-drawer">
+        <div class="sidebar-drawer__overlay" id="menu-overlay"></div>
+        <div class="sidebar-drawer__panel">
+            <button type="button" id="menu-close" class="sidebar-drawer__close">Close</button>
+            <nav class="mt-10">
+                <a href="{{ route('home') }}" class="sidebar-drawer__link {{ $isHome ? 'is-active' : '' }}">Home</a>
+                <a href="{{ route('home') }}#catalog" class="sidebar-drawer__link">Catalog</a>
+                <a href="{{ route('pages.contact') }}" class="sidebar-drawer__link">Contact</a>
+                <a href="{{ route('pages.shipping') }}" class="sidebar-drawer__link">Shipping</a>
+                <a href="{{ route('pages.terms') }}" class="sidebar-drawer__link">Terms</a>
+            </nav>
+            <form method="POST" action="{{ route('newsletter.store') }}" class="mt-auto pt-6">
+                @csrf
+                <div class="sidebar-drawer__email-row">
+                    <input type="email" name="email" required placeholder="Enter your email" class="sidebar-drawer__email-input">
+                    <button type="submit" class="sidebar-drawer__email-btn">Subscribe</button>
+                </div>
+                <label class="sidebar-drawer__email-consent">
+                    <input type="checkbox" required class="mt-0.5">
+                    <span>I agree to the privacy policy and consent to receive emails and newsletters from PCMKR KH.</span>
+                </label>
+            </form>
+        </div>
+    </div>
 
     @if (session('status'))
         <div class="bg-[#f4f4f4] text-[11px] uppercase tracking-[0.1em] text-center py-2 relative z-30" style="margin-top: 64px;">
@@ -99,18 +132,19 @@
         (function () {
             var toggle = document.getElementById('menu-toggle');
             var drawer = document.getElementById('menu-drawer');
-            toggle.addEventListener('click', function (e) {
-                e.stopPropagation();
-                var isOpen = !drawer.classList.contains('hidden');
-                drawer.classList.toggle('hidden');
-                toggle.setAttribute('aria-expanded', String(!isOpen));
-            });
-            document.addEventListener('click', function (e) {
-                if (!drawer.contains(e.target) && e.target !== toggle) {
-                    drawer.classList.add('hidden');
-                    toggle.setAttribute('aria-expanded', 'false');
-                }
-            });
+            var close = document.getElementById('menu-close');
+            var overlay = document.getElementById('menu-overlay');
+            function open() {
+                drawer.classList.add('is-open');
+                toggle.setAttribute('aria-expanded', 'true');
+            }
+            function hide() {
+                drawer.classList.remove('is-open');
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+            toggle.addEventListener('click', open);
+            close.addEventListener('click', hide);
+            overlay.addEventListener('click', hide);
         })();
     </script>
 </body>

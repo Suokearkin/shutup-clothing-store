@@ -60,4 +60,36 @@
         @endforeach
     </div>
 </div>
+
+@php $feedImages = collect($products)->pluck('images')->flatten()->filter()->take(8); @endphp
+@if ($feedImages->isNotEmpty())
+<section class="stf border-t border-[#eee] py-8">
+    <div class="flex overflow-x-auto gap-1 px-1 snap-x snap-mandatory" style="scrollbar-width: none;">
+        @foreach ($feedImages as $img)
+            <a href="{{ route('home') }}#catalog" class="shrink-0 snap-start relative overflow-hidden bg-white" style="width: 62vw; max-width: 340px; aspect-ratio: 900/1200;">
+                <img src="{{ $img }}" alt="" class="absolute inset-0 w-full h-full object-cover">
+            </a>
+        @endforeach
+    </div>
+</section>
+@endif
+
+<a href="#catalog" id="shop-alive-again" class="hidden fixed z-30 border border-white text-white uppercase hover:bg-white hover:text-[#111] transition-colors duration-300"
+   style="top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; letter-spacing: 1.98px; font-weight: 500; padding: 12px 28px;">
+    Shop Alive Again
+</a>
+<script>
+    (function () {
+        var btn = document.getElementById('shop-alive-again');
+        var hero = document.querySelector('section.relative.bg-black');
+        if (!btn || !hero) return;
+        function onScroll() {
+            var r = hero.getBoundingClientRect();
+            var inView = r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.2;
+            btn.classList.toggle('hidden', !inView);
+        }
+        window.addEventListener('scroll', onScroll, { passive: true });
+        onScroll();
+    })();
+</script>
 @endsection
