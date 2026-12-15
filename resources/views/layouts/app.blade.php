@@ -50,6 +50,8 @@
         .search-drawer.is-open .search-drawer__panel { transform: translateY(0); }
         .search-drawer__input-wrap { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #111; padding-bottom: 10px; }
         .search-drawer__input { flex: 1; border: none; outline: none; font-size: 15px; }
+        .search-drawer__input::-webkit-search-cancel-button,
+        .search-drawer__input::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
         .search-drawer__result-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
         .search-drawer__result-img { width: 48px; height: 48px; object-fit: cover; background: #f5f5f5; }
         .search-drawer__result-title { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; flex: 1; }
