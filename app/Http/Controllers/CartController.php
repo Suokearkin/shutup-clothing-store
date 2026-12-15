@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\Order;
+use App\Models\OrderItem;
+use App\Models\Product;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+
+class CartController extends Controller
+{
+    public function index(Request $request)
+    {
+        $cart = $this->cartWithProducts($request);
+
+        return view('cart.index', [
+            'items' => $cart['items'],
+            'total' => $cart['total'],
+        ]);
+    }
+
+    public function add(Request $request, Product $product): RedirectResponse
+    {
+        $data = $request->validate([
+            'size' => 'nullable|string|max:20',
+            'quantity' => 'nullable|integer|min:1|max:20',
+        ]);
+
+        $size = $data['size'] ?? null;
+        $quantity = $data['quantity'] ?? 1;
+
+        $cart = $request->session()->get('cart', []);
+        $key = $product->handle . '|' . ($size ?? '');
+
+        if (isset($cart[$key])) {
+            $cart[$key]['quantity'] += $quantity;
+        } else {
+            $cart[$key] = [
+                'handle' => $product->handle,
+                'size' => $size,
+                'quantity' => $quantity,
+            ];
+        }
+
+        $request->session()->put('cart', $cart);
+
+        return back()->with('status', 'Added to cart.');
+    }
+
+    public function remove(Request $request, string $key): RedirectResponse
+    {
+        $cart = $request->session()->get('cart', []);
+        unset($cart[$key]);
+        $request->session()->put('cart', $cart);
+
+        return back()->with('status', 'Removed from cart.');
+    }
+
+    public function checkout(Request $request)
+    {
+        $data = $request->validate([
+            'customer_name' => 'required|string|max:120',
+            'customer_email' => 'required|email|max:190',
+            'address' => 'required|string|max:255',
+        ]);
+
+        $cart = $this->cartWithProducts($request);
+
+        if (empty($cart['items'])) {
+            return back()->with('error', 'Your cart is empty.');
+        }
+
+        $order = Order::create([
+            ...$data,
+            'total' => $cart['total'],
+            'status' => 'pending',
+        ]);
+
+        foreach ($cart['items'] as $item) {
+            OrderItem::create([
+                'order_id' => $order->id,
+                'product_id' => $item['product']->id,
+                'title' => $item['product']->title,
+                'size' => $item['size'],
+                'price' => $item['product']->price,
+                'quantity' => $item['quantity'],
+            ]);
+        }
+
+        $request->session()->forget('cart');
+
+        return redirect()->route('cart.confirmation', $order)->with('status', 'Order placed.');
+    }
+
+    public function confirmation(Order $order)
+    {
+        return view('cart.confirmation', compact('order'));
+    }
+
+    /**
+     * Resolve the session cart into real products, dropping any stale/unavailable entries.
+     */
+    private function cartWithProducts(Request $request): array
+    {
+        $cart = $request->session()->get('cart', []);
+        $handles = collect($cart)->pluck('handle')->unique();
+        $products = Product::whereIn('handle', $handles)->get()->keyBy('handle');
+
+        $items = [];
+        $total = 0;
+
+        foreach ($cart as $key => $entry) {
+            $product = $products->get($entry['handle']);
+            if (! $product || ! $product->available) {
+                continue;
+            }
+            $lineTotal = $product->price * $entry['quantity'];
+            $total += $lineTotal;
+            $items[$key] = [
+                'key' => $key,
+                'product' => $product,
+                'size' => $entry['size'],
+                'quantity' => $entry['quantity'],
+                'lineTotal' => $lineTotal,
+            ];
+        }
+
+        return ['items' => $items, 'total' => $total];
+    }
+}
