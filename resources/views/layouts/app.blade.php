@@ -28,14 +28,13 @@
             0%, 100% { transform: scaleX(1) rotateY(0deg); }
             50% { transform: scaleX(0.94) rotateY(-10deg); }
         }
-        .sidebar-drawer { position: fixed; inset: 0; z-index: 100; visibility: hidden; background: #000; }
+        .sidebar-drawer { position: fixed; inset: 0; z-index: 100; visibility: hidden; pointer-events: none; }
         .sidebar-drawer.is-open { visibility: visible; }
-        .sidebar-drawer__bg { position: absolute; inset: 0; background-image: url('https://kh.pcmkr.art/cdn/shop/files/alive-again-hero-poster.jpg?v=1794030370&width=2000'); background-size: cover; background-position: center; filter: blur(18px); transform: scale(1.1); opacity: 0; transition: opacity .4s; }
-        .sidebar-drawer.is-open .sidebar-drawer__bg { opacity: .55; }
-        .sidebar-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.6); opacity: 0; transition: opacity .3s; }
-        .sidebar-drawer.is-open .sidebar-drawer__overlay { opacity: 1; }
-        .sidebar-drawer__panel { position: absolute; inset: 0; color: #fff; padding: 24px; display: flex; flex-direction: column; opacity: 0; transition: opacity .3s; }
-        .sidebar-drawer.is-open .sidebar-drawer__panel { opacity: 1; }
+        .sidebar-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.35); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); opacity: 0; transition: opacity .3s; pointer-events: none; }
+        .sidebar-drawer.is-open .sidebar-drawer__overlay { opacity: 1; pointer-events: auto; }
+        .sidebar-drawer__panel { position: absolute; inset: 0; color: #fff; padding: 24px; display: flex; flex-direction: column; opacity: 0; transition: opacity .3s; pointer-events: none; }
+        .sidebar-drawer.is-open .sidebar-drawer__panel { opacity: 1; pointer-events: none; }
+        .sidebar-drawer__panel > * { pointer-events: auto; }
         .sidebar-drawer__link { display: block; padding: 8px 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
         .sidebar-drawer__close { position: absolute; top: 24px; right: 24px; color: #fff; }
         .sidebar-drawer__email-row { display: flex; align-items: center; gap: 8px; border-top: 1px solid rgba(255,255,255,.25); padding-top: 14px; }
@@ -82,7 +81,6 @@
     </header>
 
     <div id="menu-drawer" class="sidebar-drawer">
-        <div class="sidebar-drawer__bg"></div>
         <div class="sidebar-drawer__overlay" id="menu-overlay"></div>
         <div class="sidebar-drawer__panel">
             <button type="button" id="menu-close" class="sidebar-drawer__close" aria-label="Close menu">
