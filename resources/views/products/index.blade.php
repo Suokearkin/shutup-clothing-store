@@ -52,15 +52,6 @@
         </video>
         <div class="absolute inset-0 bg-black/20"></div>
     </div>
-    <div class="relative z-10 w-full flex justify-center" style="padding: 0 24px 80px;">
-        <div class="w-full flex flex-col items-center text-center" style="max-width: 700px;">
-            <p class="text-white uppercase" style="font-size: 11px; letter-spacing: 0.2em;">Alive Again</p>
-            <a href="#catalog" class="mt-6 inline-block border border-white text-white uppercase hover:bg-white hover:text-[#111] transition-colors duration-300"
-               style="font-size: 11px; letter-spacing: 1.98px; font-weight: 500; padding: 12px 28px;">
-                Shop the collection
-            </a>
-        </div>
-    </div>
 </section>
 
 <div id="catalog" class="max-w-[1440px] mx-auto px-1 pt-2 pb-10">
@@ -125,23 +116,4 @@
     })();
 </script>
 @endif
-
-<a href="#catalog" id="shop-alive-again" class="hidden fixed z-30 border border-white text-white uppercase hover:bg-white hover:text-[#111] transition-colors duration-300"
-   style="top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 11px; letter-spacing: 1.98px; font-weight: 500; padding: 12px 28px;">
-    Shop Alive Again
-</a>
-<script>
-    (function () {
-        var btn = document.getElementById('shop-alive-again');
-        var hero = document.getElementById('alive-again-hero');
-        if (!btn || !hero) return;
-        function onScroll() {
-            var r = hero.getBoundingClientRect();
-            var inView = r.top < window.innerHeight * 0.6 && r.bottom > window.innerHeight * 0.2;
-            btn.classList.toggle('hidden', !inView);
-        }
-        window.addEventListener('scroll', onScroll, { passive: true });
-        onScroll();
-    })();
-</script>
 @endsection
