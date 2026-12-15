@@ -47,4 +47,38 @@
         </div>
     </div>
 </div>
+
+@if ($related->isNotEmpty())
+<section class="border-t border-[#eee] pt-8 pb-16 overflow-hidden">
+    <h2 class="text-[11px] uppercase tracking-[0.14em] px-5 mb-4">Best Sellers</h2>
+    <div class="psc__track flex gap-3 px-5" id="psc-track">
+        @foreach ($related->concat($related) as $item)
+            <a href="{{ route('products.show', $item) }}" class="shrink-0 group" style="width: 180px;">
+                <div class="relative overflow-hidden bg-[#f4f4f4]" style="aspect-ratio: 4/5;">
+                    @if (! empty($item->images))
+                        <img src="{{ $item->images[0] }}" alt="{{ $item->title }}"
+                             class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                    @endif
+                </div>
+                <p class="mt-2 text-[11px] uppercase tracking-[0.03em]">{{ $item->title }}</p>
+                <p class="text-[11px] text-[#a4a4a4]">${{ number_format($item->price, 2) }}</p>
+            </a>
+        @endforeach
+    </div>
+</section>
+<style>
+    .psc__track { width: max-content; animation: psc-scroll 26s linear infinite; }
+    .psc__track:hover { animation-play-state: paused; }
+</style>
+<script>
+    (function () {
+        var track = document.getElementById('psc-track');
+        if (!track) return;
+        var half = track.scrollWidth / 2;
+        var styleEl = document.createElement('style');
+        styleEl.textContent = '@keyframes psc-scroll { from { transform: translateX(0); } to { transform: translateX(-' + half + 'px); } }';
+        document.head.appendChild(styleEl);
+    })();
+</script>
+@endif
 @endsection

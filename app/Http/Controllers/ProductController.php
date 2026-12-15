@@ -15,6 +15,12 @@ class ProductController extends Controller
 
     public function show(Product $product)
     {
-        return view('products.show', compact('product'));
+        $related = Product::where('available', true)
+            ->where('id', '!=', $product->id)
+            ->orderBy('sort_order')
+            ->limit(8)
+            ->get();
+
+        return view('products.show', compact('product', 'related'));
     }
 }
