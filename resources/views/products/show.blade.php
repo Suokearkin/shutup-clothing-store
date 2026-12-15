@@ -10,9 +10,18 @@
     <div class="max-w-[900px] mx-auto overflow-hidden" id="pdp-gallery">
         <div class="flex transition-transform duration-400 ease-out" id="pdp-gallery-track">
             @foreach ($product->images as $img)
-                <div class="w-full shrink-0 bg-[#f4f4f4]">
-                    <img src="{{ $img }}" alt="{{ $product->title }} {{ $loop->iteration }}" class="w-full h-auto object-cover">
-                </div>
+                @if ($loop->first && count($product->images) > 1)
+                    <div class="w-full shrink-0 bg-[#f4f4f4] relative group" style="aspect-ratio: 4/5;">
+                        <img src="{{ $product->images[0] }}" alt="{{ $product->title }} 1"
+                             class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-0">
+                        <img src="{{ $product->images[1] }}" alt="{{ $product->title }} 2"
+                             class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                    </div>
+                @else
+                    <div class="w-full shrink-0 bg-[#f4f4f4]">
+                        <img src="{{ $img }}" alt="{{ $product->title }} {{ $loop->iteration }}" class="w-full h-auto object-cover">
+                    </div>
+                @endif
             @endforeach
         </div>
     </div>
@@ -118,7 +127,6 @@
 
 <script>
     (function () {
-        var gallery = document.getElementById('pdp-gallery');
         var track = document.getElementById('pdp-gallery-track');
         var prev = document.getElementById('pdp-prev');
         var next = document.getElementById('pdp-next');
@@ -126,16 +134,9 @@
         if (!track || !prev || !next) return;
         var total = track.children.length;
         var index = 0;
-        var dragStartX = null;
-        var dragDeltaX = 0;
-        var dragging = false;
 
-        function setTransform(offsetPercent, animate) {
-            track.style.transition = animate ? 'transform .4s ease-out' : 'none';
-            track.style.transform = 'translateX(calc(-' + (index * 100) + '% + ' + offsetPercent + 'px))';
-        }
-        function render(animate) {
-            setTransform(0, animate !== false);
+        function render() {
+            track.style.transform = 'translateX(-' + (index * 100) + '%)';
             if (progress) {
                 progress.style.width = (100 / total) + '%';
                 progress.style.marginLeft = (index * (100 / total)) + '%';
@@ -151,37 +152,7 @@
         prev.addEventListener('click', function () { goTo(index - 1); });
         next.addEventListener('click', function () { goTo(index + 1); });
 
-        if (gallery && total > 1) {
-            gallery.addEventListener('pointerdown', function (e) {
-                dragging = true;
-                dragStartX = e.clientX;
-                track.style.transition = 'none';
-                gallery.setPointerCapture(e.pointerId);
-            });
-            gallery.addEventListener('pointermove', function (e) {
-                if (!dragging) return;
-                dragDeltaX = e.clientX - dragStartX;
-                setTransform(dragDeltaX, false);
-            });
-            function endDrag() {
-                if (!dragging) return;
-                dragging = false;
-                var threshold = gallery.offsetWidth * 0.15;
-                if (dragDeltaX > threshold) {
-                    goTo(index - 1);
-                } else if (dragDeltaX < -threshold) {
-                    goTo(index + 1);
-                } else {
-                    render();
-                }
-                dragDeltaX = 0;
-            }
-            gallery.addEventListener('pointerup', endDrag);
-            gallery.addEventListener('pointercancel', endDrag);
-            gallery.addEventListener('pointerleave', function () { if (dragging) endDrag(); });
-        }
-
-        render(false);
+        render();
     })();
 </script>
 
