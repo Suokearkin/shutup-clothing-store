@@ -42,6 +42,18 @@
         .sidebar-drawer__email-input::placeholder { color: rgba(255,255,255,.5); }
         .sidebar-drawer__email-btn { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #fff; white-space: nowrap; }
         .sidebar-drawer__email-consent { display: flex; align-items: flex-start; gap: 8px; font-size: 10px; color: rgba(255,255,255,.7); margin-top: 14px; }
+        .search-drawer { position: fixed; inset: 0; z-index: 110; visibility: hidden; }
+        .search-drawer.is-open { visibility: visible; }
+        .search-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.4); opacity: 0; transition: opacity .25s; }
+        .search-drawer.is-open .search-drawer__overlay { opacity: 1; }
+        .search-drawer__panel { position: absolute; top: 0; left: 0; right: 0; background: #fff; color: #111; padding: 24px; max-height: 80vh; overflow-y: auto; transform: translateY(-100%); transition: transform .3s ease; }
+        .search-drawer.is-open .search-drawer__panel { transform: translateY(0); }
+        .search-drawer__input-wrap { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #111; padding-bottom: 10px; }
+        .search-drawer__input { flex: 1; border: none; outline: none; font-size: 15px; }
+        .search-drawer__result-item { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-bottom: 1px solid #f0f0f0; }
+        .search-drawer__result-img { width: 48px; height: 48px; object-fit: cover; background: #f5f5f5; }
+        .search-drawer__result-title { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; flex: 1; }
+        .search-drawer__result-price { font-size: 11px; color: #a4a4a4; }
     </style>
 </head>
 <body class="bg-white text-[#111] min-h-screen flex flex-col">
@@ -60,6 +72,7 @@
             </svg>
         </a>
         <div class="min-w-[90px] flex items-center gap-5 justify-end">
+            <button type="button" id="search-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-controls="search-drawer">Search</button>
             <a href="{{ auth()->check() ? route('account.show') : route('login') }}" class="hidden sm:inline text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Account</a>
             <a href="{{ route('cart.index') }}" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Bag</a>
         </div>
@@ -87,6 +100,20 @@
                     <span>I agree to the privacy policy and consent to receive emails and newsletters from PCMKR KH.</span>
                 </label>
             </form>
+        </div>
+    </div>
+
+    <div id="search-drawer" class="search-drawer">
+        <div class="search-drawer__overlay" id="search-overlay"></div>
+        <div class="search-drawer__panel">
+            <div class="search-drawer__input-wrap">
+                <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="6"></circle><line x1="14" y1="14" x2="18" y2="18"></line></svg>
+                <input type="search" id="search-input" class="search-drawer__input" placeholder="Search" autocomplete="off">
+                <button type="button" id="search-close" aria-label="Close search">
+                    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="2" y1="2" x2="14" y2="14"></line><line x1="14" y1="2" x2="2" y2="14"></line></svg>
+                </button>
+            </div>
+            <div id="search-results" class="mt-4"></div>
         </div>
     </div>
 
@@ -158,6 +185,59 @@
             toggle.addEventListener('click', open);
             close.addEventListener('click', hide);
             overlay.addEventListener('click', hide);
+        })();
+    </script>
+
+    <script>
+        (function () {
+            var toggle = document.getElementById('search-toggle');
+            var drawer = document.getElementById('search-drawer');
+            var close = document.getElementById('search-close');
+            var overlay = document.getElementById('search-overlay');
+            var input = document.getElementById('search-input');
+            var results = document.getElementById('search-results');
+            var debounceTimer;
+
+            function open() {
+                drawer.classList.add('is-open');
+                toggle.setAttribute('aria-expanded', 'true');
+                setTimeout(function () { input.focus(); }, 50);
+            }
+            function hide() {
+                drawer.classList.remove('is-open');
+                toggle.setAttribute('aria-expanded', 'false');
+            }
+            function render(products) {
+                if (!products.length) {
+                    results.innerHTML = input.value.trim()
+                        ? '<p class="text-[12px] text-[#8c8c8c] py-4">No results for &ldquo;' + input.value.replace(/</g, '') + '&rdquo;</p>'
+                        : '';
+                    return;
+                }
+                results.innerHTML = products.map(function (p) {
+                    return '<a href="' + p.url + '" class="search-drawer__result-item">' +
+                        (p.image ? '<img src="' + p.image + '" class="search-drawer__result-img">' : '<div class="search-drawer__result-img"></div>') +
+                        '<span class="search-drawer__result-title">' + p.title + '</span>' +
+                        '<span class="search-drawer__result-price">$' + p.price + '</span>' +
+                        '</a>';
+                }).join('');
+            }
+
+            toggle.addEventListener('click', open);
+            close.addEventListener('click', hide);
+            overlay.addEventListener('click', hide);
+
+            input.addEventListener('input', function () {
+                clearTimeout(debounceTimer);
+                var q = input.value.trim();
+                if (!q) { results.innerHTML = ''; return; }
+                debounceTimer = setTimeout(function () {
+                    fetch('{{ route('search.suggest') }}?q=' + encodeURIComponent(q))
+                        .then(function (r) { return r.json(); })
+                        .then(function (data) { render(data.products || []); })
+                        .catch(function () { results.innerHTML = ''; });
+                }, 200);
+            });
         })();
     </script>
 </body>
