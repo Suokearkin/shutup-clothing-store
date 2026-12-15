@@ -39,12 +39,12 @@
     </header>
 
     @if (session('status'))
-        <div class="bg-[#f4f4f4] text-[11px] uppercase tracking-[0.1em] text-center py-2 relative z-30">
+        <div class="bg-[#f4f4f4] text-[11px] uppercase tracking-[0.1em] text-center py-2 relative z-30" style="margin-top: 64px;">
             {{ session('status') }}
         </div>
     @endif
     @if (session('error'))
-        <div class="bg-red-50 text-red-700 text-[11px] uppercase tracking-[0.1em] text-center py-2 relative z-30">
+        <div class="bg-red-50 text-red-700 text-[11px] uppercase tracking-[0.1em] text-center py-2 relative z-30" style="margin-top: 64px;">
             {{ session('error') }}
         </div>
     @endif
