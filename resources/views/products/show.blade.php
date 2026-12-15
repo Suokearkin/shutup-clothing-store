@@ -118,6 +118,7 @@
 
 <script>
     (function () {
+        var gallery = document.getElementById('pdp-gallery');
         var track = document.getElementById('pdp-gallery-track');
         var prev = document.getElementById('pdp-prev');
         var next = document.getElementById('pdp-next');
@@ -125,21 +126,62 @@
         if (!track || !prev || !next) return;
         var total = track.children.length;
         var index = 0;
-        function render() {
-            track.style.transform = 'translateX(-' + (index * 100) + '%)';
+        var dragStartX = null;
+        var dragDeltaX = 0;
+        var dragging = false;
+
+        function setTransform(offsetPercent, animate) {
+            track.style.transition = animate ? 'transform .4s ease-out' : 'none';
+            track.style.transform = 'translateX(calc(-' + (index * 100) + '% + ' + offsetPercent + 'px))';
+        }
+        function render(animate) {
+            setTransform(0, animate !== false);
             if (progress) {
                 progress.style.width = (100 / total) + '%';
                 progress.style.marginLeft = (index * (100 / total)) + '%';
             }
+            prev.style.visibility = index === 0 ? 'hidden' : 'visible';
+            next.style.visibility = index === total - 1 ? 'hidden' : 'visible';
         }
-        prev.addEventListener('click', function () {
-            index = (index - 1 + total) % total;
+        function goTo(i) {
+            index = Math.max(0, Math.min(total - 1, i));
             render();
-        });
-        next.addEventListener('click', function () {
-            index = (index + 1) % total;
-            render();
-        });
+        }
+
+        prev.addEventListener('click', function () { goTo(index - 1); });
+        next.addEventListener('click', function () { goTo(index + 1); });
+
+        if (gallery && total > 1) {
+            gallery.addEventListener('pointerdown', function (e) {
+                dragging = true;
+                dragStartX = e.clientX;
+                track.style.transition = 'none';
+                gallery.setPointerCapture(e.pointerId);
+            });
+            gallery.addEventListener('pointermove', function (e) {
+                if (!dragging) return;
+                dragDeltaX = e.clientX - dragStartX;
+                setTransform(dragDeltaX, false);
+            });
+            function endDrag() {
+                if (!dragging) return;
+                dragging = false;
+                var threshold = gallery.offsetWidth * 0.15;
+                if (dragDeltaX > threshold) {
+                    goTo(index - 1);
+                } else if (dragDeltaX < -threshold) {
+                    goTo(index + 1);
+                } else {
+                    render();
+                }
+                dragDeltaX = 0;
+            }
+            gallery.addEventListener('pointerup', endDrag);
+            gallery.addEventListener('pointercancel', endDrag);
+            gallery.addEventListener('pointerleave', function () { if (dragging) endDrag(); });
+        }
+
+        render(false);
     })();
 </script>
 
