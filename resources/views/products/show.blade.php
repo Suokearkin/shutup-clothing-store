@@ -77,16 +77,6 @@
             @if ($product->available) Add to cart &middot; ${{ number_format($product->price, 2) }} @else Sold out @endif
         </button>
     </div>
-
-    @if (count($product->images) > 1)
-        <div class="max-w-[420px] mx-auto flex items-center gap-2 mt-2" style="padding-left: 56px;">
-            <button type="button" id="pdp-prev" class="shrink-0 text-[#999] hover:text-[#111]" aria-label="Previous image">&#9664;</button>
-            <div class="flex-1 h-1 rounded-full bg-[#eee] overflow-hidden">
-                <div id="pdp-progress" class="h-full bg-[#999] transition-all duration-300" style="width: {{ 100 / count($product->images) }}%;"></div>
-            </div>
-            <button type="button" id="pdp-next" class="shrink-0 text-[#999] hover:text-[#111]" aria-label="Next image">&#9654;</button>
-        </div>
-    @endif
 </div>
 
 </form>
@@ -124,37 +114,6 @@
     })();
 </script>
 @endif
-
-<script>
-    (function () {
-        var track = document.getElementById('pdp-gallery-track');
-        var prev = document.getElementById('pdp-prev');
-        var next = document.getElementById('pdp-next');
-        var progress = document.getElementById('pdp-progress');
-        if (!track || !prev || !next) return;
-        var total = track.children.length;
-        var index = 0;
-
-        function render() {
-            track.style.transform = 'translateX(-' + (index * 100) + '%)';
-            if (progress) {
-                progress.style.width = (100 / total) + '%';
-                progress.style.marginLeft = (index * (100 / total)) + '%';
-            }
-            prev.style.visibility = index === 0 ? 'hidden' : 'visible';
-            next.style.visibility = index === total - 1 ? 'hidden' : 'visible';
-        }
-        function goTo(i) {
-            index = Math.max(0, Math.min(total - 1, i));
-            render();
-        }
-
-        prev.addEventListener('click', function () { goTo(index - 1); });
-        next.addEventListener('click', function () { goTo(index + 1); });
-
-        render();
-    })();
-</script>
 
 <script>
     (function () {
