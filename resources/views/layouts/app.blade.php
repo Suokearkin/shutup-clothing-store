@@ -17,16 +17,16 @@
         .site-header.is-solid { background: rgba(255,255,255,.95); backdrop-filter: blur(4px); border-bottom: 1px solid #eee; color: #111; }
         .site-header a, .site-header button { color: inherit; }
         .logo-fly { height: 28px; width: auto; display: inline-block; perspective: 200px; }
-        .logo-fly__wing { transform-box: fill-box; animation: logo-flap 1.8s ease-in-out infinite; }
+        .logo-fly__wing { transform-box: fill-box; animation: logo-flap 3.2s ease-in-out infinite; }
         .logo-fly__wing--left { transform-origin: 100% 50%; }
         .logo-fly__wing--right { transform-origin: 0% 50%; animation-name: logo-flap-right; }
         @keyframes logo-flap {
             0%, 100% { transform: scaleX(1) rotateY(0deg); }
-            50% { transform: scaleX(0.82) rotateY(28deg); }
+            50% { transform: scaleX(0.94) rotateY(10deg); }
         }
         @keyframes logo-flap-right {
             0%, 100% { transform: scaleX(1) rotateY(0deg); }
-            50% { transform: scaleX(0.82) rotateY(-28deg); }
+            50% { transform: scaleX(0.94) rotateY(-10deg); }
         }
         .sidebar-drawer { position: fixed; inset: 0; z-index: 100; visibility: hidden; }
         .sidebar-drawer.is-open { visibility: visible; }
