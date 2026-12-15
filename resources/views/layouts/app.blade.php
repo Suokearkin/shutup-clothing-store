@@ -28,20 +28,22 @@
             0%, 100% { transform: scaleX(1) rotateY(0deg); }
             50% { transform: scaleX(0.94) rotateY(-10deg); }
         }
-        .sidebar-drawer { position: fixed; inset: 0; z-index: 100; visibility: hidden; }
+        .sidebar-drawer { position: fixed; inset: 0; z-index: 100; visibility: hidden; background: #000; }
         .sidebar-drawer.is-open { visibility: visible; }
-        .sidebar-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.5); opacity: 0; transition: opacity .3s; }
+        .sidebar-drawer__bg { position: absolute; inset: 0; background-image: url('https://kh.pcmkr.art/cdn/shop/files/alive-again-hero-poster.jpg?v=1794030370&width=2000'); background-size: cover; background-position: center; filter: blur(18px); transform: scale(1.1); opacity: 0; transition: opacity .4s; }
+        .sidebar-drawer.is-open .sidebar-drawer__bg { opacity: .55; }
+        .sidebar-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.6); opacity: 0; transition: opacity .3s; }
         .sidebar-drawer.is-open .sidebar-drawer__overlay { opacity: 1; }
-        .sidebar-drawer__panel { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; max-width: 420px; background: #111; color: #fff; padding: 32px 38px; transform: translateX(100%); transition: transform .35s ease; display: flex; flex-direction: column; }
-        .sidebar-drawer.is-open .sidebar-drawer__panel { transform: translateX(0); }
-        .sidebar-drawer__link { display: block; padding: 10px 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
+        .sidebar-drawer__panel { position: absolute; inset: 0; color: #fff; padding: 24px; display: flex; flex-direction: column; opacity: 0; transition: opacity .3s; }
+        .sidebar-drawer.is-open .sidebar-drawer__panel { opacity: 1; }
+        .sidebar-drawer__link { display: block; padding: 8px 0; font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #fff; }
         .sidebar-drawer__link.is-active { color: #999; }
-        .sidebar-drawer__close { position: absolute; top: 24px; right: 24px; color: #fff; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; }
-        .sidebar-drawer__email-row { display: flex; align-items: center; gap: 8px; border-bottom: 1px solid rgba(255,255,255,.3); padding-bottom: 6px; }
+        .sidebar-drawer__close { position: absolute; top: 24px; right: 24px; color: #fff; }
+        .sidebar-drawer__email-row { display: flex; align-items: center; gap: 8px; border-top: 1px solid rgba(255,255,255,.25); padding-top: 14px; }
         .sidebar-drawer__email-input { flex: 1; background: transparent; border: none; outline: none; color: #fff; font-size: 10px; text-transform: uppercase; letter-spacing: .1em; }
         .sidebar-drawer__email-input::placeholder { color: rgba(255,255,255,.5); }
         .sidebar-drawer__email-btn { font-size: 10px; text-transform: uppercase; letter-spacing: .1em; color: #fff; white-space: nowrap; }
-        .sidebar-drawer__email-consent { display: flex; align-items: flex-start; gap: 8px; font-size: 10px; color: rgba(255,255,255,.7); margin-top: 14px; }
+        .sidebar-drawer__email-consent { display: flex; align-items: flex-start; gap: 8px; font-size: 10px; color: rgba(255,255,255,.7); margin-top: 10px; }
         .search-drawer { position: fixed; inset: 0; z-index: 110; visibility: hidden; }
         .search-drawer.is-open { visibility: visible; }
         .search-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.4); opacity: 0; transition: opacity .25s; }
@@ -81,17 +83,18 @@
     </header>
 
     <div id="menu-drawer" class="sidebar-drawer">
+        <div class="sidebar-drawer__bg"></div>
         <div class="sidebar-drawer__overlay" id="menu-overlay"></div>
         <div class="sidebar-drawer__panel">
-            <button type="button" id="menu-close" class="sidebar-drawer__close">Close</button>
-            <nav class="mt-10">
+            <button type="button" id="menu-close" class="sidebar-drawer__close" aria-label="Close menu">
+                <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2" y1="2" x2="16" y2="16"></line><line x1="16" y1="2" x2="2" y2="16"></line></svg>
+            </button>
+            <nav class="mt-16">
                 <a href="{{ route('home') }}" class="sidebar-drawer__link {{ $isHome ? 'is-active' : '' }}">Home</a>
                 <a href="{{ route('home') }}#catalog" class="sidebar-drawer__link">Catalog</a>
                 <a href="{{ route('pages.contact') }}" class="sidebar-drawer__link">Contact</a>
-                <a href="{{ route('pages.shipping') }}" class="sidebar-drawer__link">Shipping</a>
-                <a href="{{ route('pages.terms') }}" class="sidebar-drawer__link">Terms</a>
             </nav>
-            <form method="POST" action="{{ route('newsletter.store') }}" class="mt-auto pt-6">
+            <form method="POST" action="{{ route('newsletter.store') }}" class="mt-auto">
                 @csrf
                 <div class="sidebar-drawer__email-row">
                     <input type="email" name="email" required placeholder="Enter your email" class="sidebar-drawer__email-input">
