@@ -24,8 +24,14 @@
     @php $isHome = request()->routeIs('home'); @endphp
 
     <header class="site-header {{ $isHome ? 'is-transparent' : 'is-solid' }}" id="site-header">
-        <div class="min-w-[90px] flex items-center">
-            <a href="{{ route('pages.contact') }}" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Menu</a>
+        <div class="min-w-[90px] flex items-center relative">
+            <button type="button" id="menu-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-controls="menu-drawer">Menu</button>
+            <div id="menu-drawer" class="hidden absolute top-10 left-0 bg-white text-[#111] border border-[#e5e5e5] min-w-[160px] py-2 z-50 shadow-sm">
+                <a href="{{ route('home') }}" class="block px-4 py-2 text-[11px] uppercase tracking-[0.1em] hover:bg-[#f5f5f5]">Shop</a>
+                <a href="{{ route('pages.shipping') }}" class="block px-4 py-2 text-[11px] uppercase tracking-[0.1em] hover:bg-[#f5f5f5]">Shipping</a>
+                <a href="{{ route('pages.contact') }}" class="block px-4 py-2 text-[11px] uppercase tracking-[0.1em] hover:bg-[#f5f5f5]">Contact</a>
+                <a href="{{ route('pages.terms') }}" class="block px-4 py-2 text-[11px] uppercase tracking-[0.1em] hover:bg-[#f5f5f5]">Terms</a>
+            </div>
         </div>
         <a href="{{ route('home') }}" class="absolute left-1/2 -translate-x-1/2" aria-label="PCMKR KH — home">
             <svg class="logo-fly" viewBox="128.36 272.39 336.74 298.65" xmlns="http://www.w3.org/2000/svg" fill="currentColor">
@@ -88,5 +94,24 @@
         })();
     </script>
     @endif
+
+    <script>
+        (function () {
+            var toggle = document.getElementById('menu-toggle');
+            var drawer = document.getElementById('menu-drawer');
+            toggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                var isOpen = !drawer.classList.contains('hidden');
+                drawer.classList.toggle('hidden');
+                toggle.setAttribute('aria-expanded', String(!isOpen));
+            });
+            document.addEventListener('click', function (e) {
+                if (!drawer.contains(e.target) && e.target !== toggle) {
+                    drawer.classList.add('hidden');
+                    toggle.setAttribute('aria-expanded', 'false');
+                }
+            });
+        })();
+    </script>
 </body>
 </html>
