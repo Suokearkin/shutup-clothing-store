@@ -5,8 +5,13 @@
 @section('content')
 <section class="relative w-full overflow-hidden bg-black flex items-end" style="height: 100svh; min-height: 420px;">
     <div class="absolute inset-0">
-        <img src="https://kh.pcmkr.art/cdn/shop/files/alive-again-hero-poster.jpg?v=1794030370&width=2000"
-             alt="" class="absolute inset-0 w-full h-full object-cover">
+        <video
+            class="absolute inset-0 w-full h-full object-cover"
+            autoplay muted loop playsinline
+            poster="https://kh.pcmkr.art/cdn/shop/files/alive-again-hero-poster.jpg?v=1794030370&width=2000"
+        >
+            <source src="https://cdn.shopify.com/videos/c/o/v/49a9cf0626244369b9450d1e1495b60a.mp4" type="video/mp4">
+        </video>
         <div class="absolute inset-0 bg-black/20"></div>
     </div>
     <div class="relative z-10 w-full flex justify-center" style="padding: 0 24px 80px;">
@@ -30,7 +35,11 @@
                 <a href="{{ route('products.show', $product) }}" class="block relative overflow-hidden bg-white" style="aspect-ratio: 1000 / 1250;">
                     @if (! empty($product->images))
                         <img src="{{ $product->images[0] }}" alt="{{ $product->title }}"
-                             class="w-full h-full object-cover">
+                             class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 {{ count($product->images) > 1 ? 'group-hover:opacity-0' : '' }}">
+                        @if (count($product->images) > 1)
+                            <img src="{{ $product->images[1] }}" alt=""
+                                 class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100">
+                        @endif
                     @endif
                 </a>
                 <div class="flex items-center justify-between pt-1 px-1">
