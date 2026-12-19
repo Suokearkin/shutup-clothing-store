@@ -15,7 +15,9 @@ Route::get('/products/{product}', [ProductController::class, 'show'])->name('pro
 Route::get('/search/suggest', [SearchController::class, 'suggest'])->name('search.suggest');
 
 Route::get('/cart', [CartController::class, 'index'])->name('cart.index');
+Route::get('/cart/drawer', [CartController::class, 'drawer'])->name('cart.drawer');
 Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.add');
+Route::patch('/cart/{key}', [CartController::class, 'updateQuantity'])->name('cart.update');
 Route::delete('/cart/{key}', [CartController::class, 'remove'])->name('cart.remove');
 Route::post('/checkout', [CartController::class, 'checkout'])->name('cart.checkout');
 Route::get('/order/{order}', [CartController::class, 'confirmation'])->name('cart.confirmation');

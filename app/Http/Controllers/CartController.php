@@ -21,7 +21,7 @@ class CartController extends Controller
         ]);
     }
 
-    public function add(Request $request, Product $product): RedirectResponse
+    public function add(Request $request, Product $product)
     {
         $data = $request->validate([
             'size' => 'nullable|string|max:20',
@@ -46,16 +46,65 @@ class CartController extends Controller
 
         $request->session()->put('cart', $cart);
 
+        if ($request->wantsJson()) {
+            return $this->drawerResponse($request);
+        }
+
         return back()->with('status', 'Added to cart.');
     }
 
-    public function remove(Request $request, string $key): RedirectResponse
+    public function updateQuantity(Request $request, string $key)
+    {
+        $data = $request->validate([
+            'quantity' => 'required|integer|min:0|max:20',
+        ]);
+
+        $cart = $request->session()->get('cart', []);
+
+        if (isset($cart[$key])) {
+            if ($data['quantity'] <= 0) {
+                unset($cart[$key]);
+            } else {
+                $cart[$key]['quantity'] = $data['quantity'];
+            }
+            $request->session()->put('cart', $cart);
+        }
+
+        if ($request->wantsJson()) {
+            return $this->drawerResponse($request);
+        }
+
+        return back()->with('status', 'Cart updated.');
+    }
+
+    public function remove(Request $request, string $key)
     {
         $cart = $request->session()->get('cart', []);
         unset($cart[$key]);
         $request->session()->put('cart', $cart);
 
+        if ($request->wantsJson()) {
+            return $this->drawerResponse($request);
+        }
+
         return back()->with('status', 'Removed from cart.');
+    }
+
+    public function drawer(Request $request)
+    {
+        return $this->drawerResponse($request);
+    }
+
+    private function drawerResponse(Request $request)
+    {
+        $cart = $this->cartWithProducts($request);
+
+        return response()->json([
+            'items_html' => view('cart._drawer_items', $cart)->render(),
+            'foot_html' => view('cart._drawer_foot', $cart)->render(),
+            'count' => collect($cart['items'])->sum('quantity'),
+            'total' => $cart['total'],
+        ]);
     }
 
     public function checkout(Request $request)

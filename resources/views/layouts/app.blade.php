@@ -3,6 +3,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'PCMKR KH')</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <style>
@@ -56,6 +57,45 @@
         .search-drawer__result-img { width: 48px; height: 48px; object-fit: cover; background: #f5f5f5; }
         .search-drawer__result-title { font-size: 12px; text-transform: uppercase; letter-spacing: .03em; flex: 1; }
         .search-drawer__result-price { font-size: 11px; color: #a4a4a4; }
+
+        .cart-drawer { position: fixed; inset: 0; z-index: 120; visibility: hidden; }
+        .cart-drawer.is-open { visibility: visible; }
+        .cart-drawer__overlay { position: absolute; inset: 0; background: rgba(0,0,0,.4); opacity: 0; transition: opacity .3s; }
+        .cart-drawer.is-open .cart-drawer__overlay { opacity: 1; }
+        .cart-drawer__panel { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; max-width: 420px; background: #fff; color: #111; display: flex; flex-direction: column; transform: translateX(100%); transition: transform .35s ease; }
+        .cart-drawer.is-open .cart-drawer__panel { transform: translateX(0); }
+        .cart-drawer__head { display: flex; align-items: center; justify-content: space-between; padding: 20px 20px 16px; }
+        .cart-drawer__head h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; font-weight: 500; }
+        .cart-drawer__head h2 span { color: #999; font-weight: 400; }
+        .cart-drawer__close { color: #111; }
+        .cart-drawer__reserve { display: flex; align-items: center; justify-content: center; gap: 8px; background: #f4f1ea; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; padding: 10px 16px; }
+        .cart-drawer__body { flex: 1; overflow-y: auto; padding: 8px 20px 16px; }
+        .cd__empty { padding: 40px 0; text-align: center; font-size: 12px; color: #8c8c8c; }
+        .cd__empty a { display: inline-block; margin-top: 10px; text-decoration: underline; text-underline-offset: 3px; color: #111; text-transform: uppercase; font-size: 11px; letter-spacing: .1em; }
+        .cd__items { border-top: 1px solid #f0f0f0; }
+        .cd__item { display: flex; align-items: flex-start; gap: 16px; padding: 20px 24px 20px 0; border-bottom: 1px solid #f0f0f0; position: relative; }
+        .cd__img { width: 72px; aspect-ratio: 4/5; background: #f4f4f4; display: block; overflow: hidden; flex-shrink: 0; }
+        .cd__img img { width: 100%; height: 100%; object-fit: cover; }
+        .cd__info { flex: 1; min-width: 0; }
+        .cd__name { display: block; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: #111; }
+        .cd__variant { display: block; font-size: 11px; color: #999; margin-top: 2px; }
+        .cd__row { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
+        .cd__qty { display: flex; align-items: center; gap: 12px; border: 1px solid #e5e5e5; border-radius: 999px; padding: 4px 10px; }
+        .cd__qty-btn { font-size: 13px; width: 14px; }
+        .cd__qty-val { font-size: 12px; min-width: 12px; text-align: center; }
+        .cd__price { font-size: 12px; }
+        .cd__remove { position: absolute; top: 20px; right: 0; width: 18px; height: 18px; color: #999; }
+        .cd__remove svg { width: 100%; height: 100%; }
+        .cd__remove:hover { color: #111; }
+        .cd__ship { margin-top: 20px; }
+        .cd__ship-text { font-size: 11px; text-align: center; text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+        .cd__bar { height: 3px; border-radius: 999px; background: #eee; overflow: hidden; }
+        .cd__bar span { display: block; height: 100%; background: #111; transition: width .3s ease; }
+        .cart-drawer__foot { border-top: 1px solid #eee; padding: 16px 20px 20px; }
+        .cd__foot-row { display: flex; align-items: center; justify-content: space-between; font-size: 13px; text-transform: uppercase; letter-spacing: .06em; margin-bottom: 6px; }
+        .cd__foot-note { font-size: 11px; color: #8c8c8c; margin-bottom: 12px; }
+        .cd__checkout { display: block; text-align: center; background: #111; color: #fff; padding: 14px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; border-radius: 999px; }
+        .cd__checkout:hover { opacity: .85; }
     </style>
 </head>
 <body class="bg-white text-[#111] min-h-screen flex flex-col">
@@ -76,7 +116,7 @@
         <div class="min-w-[90px] flex items-center gap-5 justify-end">
             <button type="button" id="search-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-controls="search-drawer">Search</button>
             <a href="{{ auth()->check() ? route('account.show') : route('login') }}" class="hidden sm:inline text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Account</a>
-            <a href="{{ route('cart.index') }}" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Bag</a>
+            <a href="{{ route('cart.index') }}" id="cart-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-controls="cart-drawer">Bag</a>
         </div>
     </header>
 
@@ -117,6 +157,24 @@
             </div>
             <div id="search-results" class="mt-4"></div>
         </div>
+    </div>
+
+    <div id="cart-drawer" class="cart-drawer">
+        <div class="cart-drawer__overlay" id="cart-overlay"></div>
+        <aside class="cart-drawer__panel">
+            <header class="cart-drawer__head">
+                <h2>Your cart <span id="cart-drawer-count">(0)</span></h2>
+                <button type="button" id="cart-close" class="cart-drawer__close" aria-label="Close cart">
+                    <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2" y1="2" x2="16" y2="16"></line><line x1="16" y1="2" x2="2" y2="16"></line></svg>
+                </button>
+            </header>
+            <div class="cart-drawer__reserve" id="cart-drawer-reserve" style="display: none;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2"></path><path d="M9 2h6"></path></svg>
+                Your cart is reserved for <span id="cart-drawer-timer">10:00</span>
+            </div>
+            <div class="cart-drawer__body" id="cart-drawer-body"></div>
+            <footer class="cart-drawer__foot" id="cart-drawer-foot"></footer>
+        </aside>
     </div>
 
     @if (session('status'))
@@ -239,6 +297,107 @@
                         .then(function (data) { render(data.products || []); })
                         .catch(function () { results.innerHTML = ''; });
                 }, 200);
+            });
+        })();
+    </script>
+
+    <script>
+        (function () {
+            var toggle = document.getElementById('cart-toggle');
+            var drawer = document.getElementById('cart-drawer');
+            var close = document.getElementById('cart-close');
+            var overlay = document.getElementById('cart-overlay');
+            var countEl = document.getElementById('cart-drawer-count');
+            var bodyEl = document.getElementById('cart-drawer-body');
+            var footEl = document.getElementById('cart-drawer-foot');
+            var reserveEl = document.getElementById('cart-drawer-reserve');
+            var timerEl = document.getElementById('cart-drawer-timer');
+            var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            var reserveInterval = null;
+
+            function startReserveTimer() {
+                clearInterval(reserveInterval);
+                var seconds = 10 * 60;
+                reserveEl.style.display = 'flex';
+                function tick() {
+                    var m = Math.floor(seconds / 60);
+                    var s = seconds % 60;
+                    timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
+                    if (seconds <= 0) { clearInterval(reserveInterval); return; }
+                    seconds--;
+                }
+                tick();
+                reserveInterval = setInterval(tick, 1000);
+            }
+
+            function renderDrawer(data) {
+                bodyEl.innerHTML = data.items_html;
+                footEl.innerHTML = data.foot_html;
+                countEl.textContent = '(' + data.count + ')';
+                if (data.count > 0) {
+                    startReserveTimer();
+                } else {
+                    clearInterval(reserveInterval);
+                    reserveEl.style.display = 'none';
+                }
+            }
+
+            function request(url, options) {
+                options = options || {};
+                var headers = Object.assign({
+                    'Accept': 'application/json',
+                    'X-CSRF-TOKEN': csrfToken,
+                }, options.headers || {});
+                return fetch(url, Object.assign({}, options, { headers: headers }))
+                    .then(function (r) { return r.json(); })
+                    .then(renderDrawer);
+            }
+
+            function openDrawer() {
+                drawer.classList.add('is-open');
+                request('{{ route('cart.drawer') }}');
+            }
+            function hideDrawer() {
+                drawer.classList.remove('is-open');
+            }
+
+            if (toggle) {
+                toggle.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    openDrawer();
+                });
+            }
+            close.addEventListener('click', hideDrawer);
+            overlay.addEventListener('click', hideDrawer);
+
+            bodyEl.addEventListener('click', function (e) {
+                var qtyBtn = e.target.closest('.cd__qty-btn');
+                if (qtyBtn) {
+                    var key = qtyBtn.closest('[data-cd-key]').getAttribute('data-cd-key');
+                    var qty = qtyBtn.getAttribute('data-cd-qty');
+                    request('/cart/' + encodeURIComponent(key), {
+                        method: 'PATCH',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ quantity: qty }),
+                    });
+                    return;
+                }
+                var removeBtn = e.target.closest('.cd__remove');
+                if (removeBtn) {
+                    var removeKey = removeBtn.getAttribute('data-cd-key');
+                    request('/cart/' + encodeURIComponent(removeKey), { method: 'DELETE' });
+                }
+            });
+
+            document.addEventListener('submit', function (e) {
+                if (e.target.id !== 'pdp-form') return;
+                e.preventDefault();
+                var form = e.target;
+                drawer.classList.add('is-open');
+                request(form.action, {
+                    method: 'POST',
+                    body: new FormData(form),
+                });
             });
         })();
     </script>
