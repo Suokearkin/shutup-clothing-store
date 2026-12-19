@@ -14,10 +14,12 @@ class CartController extends Controller
     public function index(Request $request)
     {
         $cart = $this->cartWithProducts($request);
+        $shipping = $cart['total'] > 0 && $cart['total'] < 75 ? 5 : 0;
 
         return view('cart.index', [
             'items' => $cart['items'],
             'total' => $cart['total'],
+            'shipping' => $shipping,
         ]);
     }
 
@@ -110,9 +112,13 @@ class CartController extends Controller
     public function checkout(Request $request)
     {
         $data = $request->validate([
-            'customer_name' => 'required|string|max:120',
+            'first_name' => 'required|string|max:60',
+            'last_name' => 'required|string|max:60',
             'customer_email' => 'required|email|max:190',
             'address' => 'required|string|max:255',
+            'city' => 'required|string|max:120',
+            'postal_code' => 'nullable|string|max:20',
+            'phone' => 'nullable|string|max:40',
         ]);
 
         $cart = $this->cartWithProducts($request);
@@ -121,9 +127,14 @@ class CartController extends Controller
             return back()->with('error', 'Your cart is empty.');
         }
 
+        $shipping = $cart['total'] >= 75 ? 0 : 5;
+        $fullAddress = trim($data['address'] . ', ' . $data['city'] . ($data['postal_code'] ? ' ' . $data['postal_code'] : ''), ', ');
+
         $order = Order::create([
-            ...$data,
-            'total' => $cart['total'],
+            'customer_name' => trim($data['first_name'] . ' ' . $data['last_name']),
+            'customer_email' => $data['customer_email'],
+            'address' => $fullAddress,
+            'total' => $cart['total'] + $shipping,
             'status' => 'pending',
         ]);
 
