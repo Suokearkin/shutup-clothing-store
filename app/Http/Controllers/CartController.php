@@ -8,6 +8,7 @@ use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class CartController extends Controller
 {
@@ -26,9 +27,17 @@ class CartController extends Controller
     public function add(Request $request, Product $product)
     {
         $data = $request->validate([
-            'size' => 'nullable|string|max:20',
+            'size' => ['nullable', 'string', 'max:20', Rule::in($product->sizes ?: [])],
             'quantity' => 'nullable|integer|min:1|max:20',
         ]);
+
+        if (! $product->available) {
+            if ($request->wantsJson()) {
+                return $this->drawerResponse($request);
+            }
+
+            return back()->with('error', 'That item is sold out.');
+        }
 
         $size = $data['size'] ?? null;
         $quantity = $data['quantity'] ?? 1;
