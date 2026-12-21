@@ -1,0 +1,22 @@
+# Only needed on shared hosts where the document root can't be pointed
+# directly at Laravel's `public/` folder (the recommended setup). If your
+# host lets you set the document root to `public/`, this file is unused and
+# can be ignored/removed — it's a fallback for hosts that force a fixed
+# document root (e.g. `public_html`) at the project root instead.
+#
+# Standard Laravel-on-shared-hosting redirect: rewrites every request that
+# isn't already under /public/ into /public/, so Laravel's front controller
+# (public/index.php) still handles it.
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+
+    # Redirect Trailing Slashes If Not A Folder...
+    RewriteCond %{REQUEST_FILENAME} !-d
+    RewriteCond %{REQUEST_URI} (.+)/$
+    RewriteRule ^ %1 [L,R=301]
+
+    # Send Requests To Front Controller...
+    RewriteCond %{REQUEST_URI} !^/public/
+    RewriteRule ^(.*)$ public/$1 [L]
+</IfModule>
