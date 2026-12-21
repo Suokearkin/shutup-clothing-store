@@ -114,7 +114,7 @@
             </button>
             <nav class="mt-16">
                 <a href="{{ route('home') }}" class="sidebar-drawer__link">Home</a>
-                <a href="{{ route('home') }}#catalog" class="sidebar-drawer__link">Catalog</a>
+                <a href="{{ route('shop') }}" class="sidebar-drawer__link">Catalog</a>
                 <a href="{{ route('pages.contact') }}" class="sidebar-drawer__link">Contact</a>
             </nav>
             <form method="POST" action="{{ route('newsletter.store') }}" class="mt-auto">

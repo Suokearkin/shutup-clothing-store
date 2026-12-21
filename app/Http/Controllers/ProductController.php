@@ -13,6 +13,13 @@ class ProductController extends Controller
         return view('products.index', compact('products'));
     }
 
+    public function shop()
+    {
+        $products = Product::where('available', true)->orderBy('sort_order')->get();
+
+        return view('products.shop', compact('products'));
+    }
+
     public function show(Product $product)
     {
         $related = Product::where('available', true)

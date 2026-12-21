@@ -10,6 +10,7 @@ use App\Http\Controllers\SearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ProductController::class, 'index'])->name('home');
+Route::get('/shop', [ProductController::class, 'shop'])->name('shop');
 Route::get('/products/{product}', [ProductController::class, 'show'])->name('products.show');
 
 Route::get('/search/suggest', [SearchController::class, 'suggest'])->name('search.suggest');
