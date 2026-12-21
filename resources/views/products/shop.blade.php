@@ -10,7 +10,7 @@
     @include('products._grid', ['products' => $products])
 </div>
 
-@php $feedImages = collect($products)->pluck('images')->flatten()->filter()->take(8); @endphp
+@php $feedImages = collect($products)->pluck('resolved_images')->flatten()->filter()->take(8); @endphp
 @if ($feedImages->isNotEmpty())
 <section class="stf border-t border-[#eee] py-8 overflow-hidden">
     <div class="stf__track flex gap-1 px-1" id="stf-track">

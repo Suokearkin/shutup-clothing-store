@@ -6,8 +6,10 @@ use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 class ProductController extends Controller
@@ -31,6 +33,13 @@ class ProductController extends Controller
     {
         $data = $this->validateData($request);
 
+        $request->validate([
+            'new_images' => ['required', 'array', 'min:1'],
+            'new_images.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
+        ]);
+
+        $data['images'] = $this->storeUploadedImages($request);
+
         Product::create($data);
 
         return redirect()->route('admin.products.index')->with('status', 'Product created.');
@@ -47,6 +56,36 @@ class ProductController extends Controller
     {
         $data = $this->validateData($request, $product);
 
+        $request->validate([
+            'remove_images' => ['nullable', 'array'],
+            'remove_images.*' => ['string'],
+            'new_images' => ['nullable', 'array'],
+            'new_images.*' => ['image', 'mimes:jpeg,jpg,png,webp', 'max:4096'],
+        ]);
+
+        $toRemove = $request->input('remove_images', []);
+
+        $remaining = collect($product->images ?? [])
+            ->reject(fn ($image) => in_array($image, $toRemove, true))
+            ->values()
+            ->all();
+
+        $newImages = $this->storeUploadedImages($request);
+
+        $data['images'] = array_merge($remaining, $newImages);
+
+        if (empty($data['images'])) {
+            throw ValidationException::withMessages([
+                'new_images' => 'A product must have at least one image.',
+            ]);
+        }
+
+        foreach ($toRemove as $image) {
+            if (! Product::isExternalUrl($image) && Storage::disk('public')->exists($image)) {
+                Storage::disk('public')->delete($image);
+            }
+        }
+
         $product->update($data);
 
         return redirect()->route('admin.products.index')->with('status', 'Product updated.');
@@ -54,9 +93,27 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
+        foreach ($product->images ?? [] as $image) {
+            if (! Product::isExternalUrl($image) && Storage::disk('public')->exists($image)) {
+                Storage::disk('public')->delete($image);
+            }
+        }
+
         $product->delete();
 
         return redirect()->route('admin.products.index')->with('status', 'Product deleted.');
+    }
+
+    /**
+     * @return array<int, string> storage paths of the newly stored files
+     */
+    private function storeUploadedImages(Request $request): array
+    {
+        return collect($request->file('new_images', []))
+            ->filter()
+            ->map(fn ($file) => $file->store('products', 'public'))
+            ->values()
+            ->all();
     }
 
     private function validateData(Request $request, ?Product $product = null): array
@@ -71,7 +128,6 @@ class ProductController extends Controller
             ],
             'price' => ['required', 'numeric', 'min:0'],
             'sizes' => ['required', 'string'],
-            'images' => ['required', 'string'],
             'description' => ['nullable', 'string'],
             'collection' => ['nullable', 'string', Rule::in($this->collectionOptions())],
             'available' => ['sometimes', 'boolean'],
@@ -83,12 +139,6 @@ class ProductController extends Controller
 
         $validated['sizes'] = collect(explode(',', $validated['sizes']))
             ->map(fn ($size) => trim($size))
-            ->filter()
-            ->values()
-            ->all();
-
-        $validated['images'] = collect(explode("\n", $validated['images']))
-            ->map(fn ($url) => trim($url))
             ->filter()
             ->values()
             ->all();

@@ -2,11 +2,11 @@
     @foreach ($products as $product)
         <div class="group">
             <a href="{{ route('products.show', $product) }}" class="block relative overflow-hidden bg-white" style="aspect-ratio: 1000 / 1250;">
-                @if (! empty($product->images))
-                    <img src="{{ $product->images[0] }}" alt="{{ $product->title }}"
-                         class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 {{ count($product->images) > 1 ? 'group-hover:opacity-0' : '' }}">
-                    @if (count($product->images) > 1)
-                        <img src="{{ $product->images[1] }}" alt=""
+                @if (! empty($product->resolved_images))
+                    <img src="{{ $product->resolved_images[0] }}" alt="{{ $product->title }}"
+                         class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 {{ count($product->resolved_images) > 1 ? 'group-hover:opacity-0' : '' }}">
+                    @if (count($product->resolved_images) > 1)
+                        <img src="{{ $product->resolved_images[1] }}" alt=""
                              class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                     @endif
                 @endif

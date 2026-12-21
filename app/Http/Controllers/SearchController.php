@@ -29,7 +29,7 @@ class SearchController extends Controller
                 'title' => $p->title,
                 'url' => route('products.show', $p),
                 'price' => number_format($p->price, 2),
-                'image' => $p->images[0] ?? null,
+                'image' => $p->resolved_images[0] ?? null,
             ]),
         ]);
     }

@@ -9,12 +9,12 @@
 <div class="pt-16 pb-28">
     <div class="max-w-[900px] mx-auto overflow-hidden" id="pdp-gallery">
         <div class="flex transition-transform duration-400 ease-out" id="pdp-gallery-track">
-            @foreach ($product->images as $img)
-                @if ($loop->first && count($product->images) > 1)
+            @foreach ($product->resolved_images as $img)
+                @if ($loop->first && count($product->resolved_images) > 1)
                     <div class="w-full shrink-0 bg-[#f4f4f4] relative group" style="aspect-ratio: 4/5;">
-                        <img src="{{ $product->images[0] }}" alt="{{ $product->title }} 1"
+                        <img src="{{ $product->resolved_images[0] }}" alt="{{ $product->title }} 1"
                              class="absolute inset-0 w-full h-full object-cover transition-opacity duration-300 group-hover:opacity-0">
-                        <img src="{{ $product->images[1] }}" alt="{{ $product->title }} 2"
+                        <img src="{{ $product->resolved_images[1] }}" alt="{{ $product->title }} 2"
                              class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                     </div>
                 @else
@@ -88,8 +88,8 @@
         @foreach ($related->concat($related) as $item)
             <a href="{{ route('products.show', $item) }}" class="shrink-0 group" style="width: 180px;">
                 <div class="relative overflow-hidden bg-[#f4f4f4]" style="aspect-ratio: 4/5;">
-                    @if (! empty($item->images))
-                        <img src="{{ $item->images[0] }}" alt="{{ $item->title }}"
+                    @if (! empty($item->resolved_images))
+                        <img src="{{ $item->resolved_images[0] }}" alt="{{ $item->title }}"
                              class="absolute inset-0 w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
                     @endif
                 </div>

@@ -30,8 +30,27 @@
     </div>
 
     <div class="mb-4">
-        <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Images (one URL per line)</label>
-        <textarea name="images" rows="4" class="w-full border border-[#ddd] px-3 py-2 text-[13px]">{{ old('images', is_array($product->images) ? implode("\n", $product->images) : '') }}</textarea>
+        <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Images</label>
+
+        @if ($product->exists && ! empty($product->images))
+            <div class="grid grid-cols-4 gap-3 mb-3">
+                @foreach ($product->images as $image)
+                    <label class="relative block border border-[#ddd] cursor-pointer">
+                        <img src="{{ $product->imageUrl($image) }}" alt="" class="w-full aspect-square object-cover">
+                        <span class="absolute top-1 right-1 bg-white/90 rounded px-1 flex items-center gap-1 text-[10px] uppercase tracking-[0.05em]">
+                            <input type="checkbox" name="remove_images[]" value="{{ $image }}">
+                            Remove
+                        </span>
+                    </label>
+                @endforeach
+            </div>
+            <p class="text-[11px] text-[#8c8c8c] mb-2">Check an image above to remove it when you save.</p>
+        @endif
+
+        <input type="file" name="new_images[]" multiple accept="image/jpeg,image/png,image/webp" class="w-full border border-[#ddd] px-3 py-2 text-[13px]">
+        <p class="text-[11px] text-[#8c8c8c] mt-1">
+            {{ $product->exists ? 'Upload additional images (JPEG, PNG or WebP, max 4MB each).' : 'Upload at least one image (JPEG, PNG or WebP, max 4MB each).' }}
+        </p>
     </div>
 
     <div class="mb-4">
