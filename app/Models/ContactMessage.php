@@ -6,5 +6,9 @@ use Illuminate\Database\Eloquent\Model;
 
 class ContactMessage extends Model
 {
-    protected $fillable = ['name', 'email', 'message'];
+    protected $fillable = ['name', 'email', 'message', 'read_at'];
+
+    protected $casts = [
+        'read_at' => 'datetime',
+    ];
 }

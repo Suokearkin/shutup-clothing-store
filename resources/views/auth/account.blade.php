@@ -11,6 +11,9 @@
 
     <a href="{{ route('cart.index') }}" class="block text-[11px] uppercase tracking-[0.1em] py-2 border-b border-[#eee] hover:opacity-60">Bag</a>
     <a href="{{ route('home') }}" class="block text-[11px] uppercase tracking-[0.1em] py-2 border-b border-[#eee] hover:opacity-60">Continue shopping</a>
+    @if (auth()->user()->is_admin)
+        <a href="{{ route('admin.dashboard') }}" class="block text-[11px] uppercase tracking-[0.1em] py-2 border-b border-[#eee] hover:opacity-60">Admin panel</a>
+    @endif
 
     <form method="POST" action="{{ route('logout') }}" class="mt-6">
         @csrf

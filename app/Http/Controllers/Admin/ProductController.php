@@ -1,0 +1,111 @@
+<?php
+
+namespace App\Http\Controllers\Admin;
+
+use App\Http\Controllers\Controller;
+use App\Models\Product;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
+use Illuminate\View\View;
+
+class ProductController extends Controller
+{
+    public function index(): View
+    {
+        $products = Product::orderBy('sort_order')->paginate(20);
+
+        return view('admin.products.index', compact('products'));
+    }
+
+    public function create(): View
+    {
+        $product = new Product();
+        $collections = $this->collectionOptions();
+
+        return view('admin.products.create', compact('product', 'collections'));
+    }
+
+    public function store(Request $request): RedirectResponse
+    {
+        $data = $this->validateData($request);
+
+        Product::create($data);
+
+        return redirect()->route('admin.products.index')->with('status', 'Product created.');
+    }
+
+    public function edit(Product $product): View
+    {
+        $collections = $this->collectionOptions();
+
+        return view('admin.products.edit', compact('product', 'collections'));
+    }
+
+    public function update(Request $request, Product $product): RedirectResponse
+    {
+        $data = $this->validateData($request, $product);
+
+        $product->update($data);
+
+        return redirect()->route('admin.products.index')->with('status', 'Product updated.');
+    }
+
+    public function destroy(Product $product): RedirectResponse
+    {
+        $product->delete();
+
+        return redirect()->route('admin.products.index')->with('status', 'Product deleted.');
+    }
+
+    private function validateData(Request $request, ?Product $product = null): array
+    {
+        $validated = $request->validate([
+            'title' => ['required', 'string', 'max:255'],
+            'handle' => [
+                'nullable',
+                'string',
+                'max:255',
+                Rule::unique('products', 'handle')->ignore($product?->id),
+            ],
+            'price' => ['required', 'numeric', 'min:0'],
+            'sizes' => ['required', 'string'],
+            'images' => ['required', 'string'],
+            'description' => ['nullable', 'string'],
+            'collection' => ['nullable', 'string', Rule::in($this->collectionOptions())],
+            'available' => ['sometimes', 'boolean'],
+        ]);
+
+        $validated['handle'] = $validated['handle'] !== null && $validated['handle'] !== ''
+            ? Str::slug($validated['handle'])
+            : Str::slug($validated['title']);
+
+        $validated['sizes'] = collect(explode(',', $validated['sizes']))
+            ->map(fn ($size) => trim($size))
+            ->filter()
+            ->values()
+            ->all();
+
+        $validated['images'] = collect(explode("\n", $validated['images']))
+            ->map(fn ($url) => trim($url))
+            ->filter()
+            ->values()
+            ->all();
+
+        $validated['available'] = $request->boolean('available');
+        $validated['description'] = $validated['description'] ?? '';
+
+        return $validated;
+    }
+
+    private function collectionOptions(): array
+    {
+        return Product::whereNotNull('collection')
+            ->where('collection', '!=', '')
+            ->distinct()
+            ->orderBy('collection')
+            ->pluck('collection')
+            ->all();
+    }
+}
