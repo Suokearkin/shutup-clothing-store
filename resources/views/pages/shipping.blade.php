@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Shipping — PCMKR KH')
+@section('title', 'Shipping — SHUT.UP')
 
 @section('content')
 <div class="max-w-[860px] mx-auto px-5 pt-20 pb-20">
     <h1 class="text-[28px] font-medium tracking-[-0.01em] mb-8">Shipping</h1>
     <div class="text-[12px] leading-[2] text-[#333] space-y-6">
-        <p class="text-[#8c8c8c]">This policy explains how PCMKR KH processes and ships orders placed through this store.</p>
+        <p class="text-[#8c8c8c]">This policy explains how SHUT.UP processes and ships orders placed through this store.</p>
 
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">Order processing</h2>
@@ -18,7 +18,7 @@
         </div>
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">International delivery</h2>
-            <p>We ship selected orders outside Cambodia. Contact us at local@pcmkr.art before ordering so we can confirm availability, cost and estimated transit time.</p>
+            <p>We ship selected orders outside Cambodia. Contact us at local@shutup.art before ordering so we can confirm availability, cost and estimated transit time.</p>
         </div>
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">Customs, duties and taxes</h2>
@@ -27,9 +27,9 @@
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">Contact</h2>
             <p>
-                PCMKR KH<br>
+                SHUT.UP<br>
                 Cambokicks, St 310, Phnom Penh, Cambodia<br>
-                Email: local@pcmkr.art<br>
+                Email: local@shutup.art<br>
                 Phone: +855 99 564 942
             </p>
         </div>

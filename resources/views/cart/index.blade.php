@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Checkout — PCMKR KH')
+@section('title', 'Checkout — SHUT.UP')
 
 @section('content')
 <div class="pt-16 pb-20">

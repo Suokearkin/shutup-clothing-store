@@ -71,8 +71,8 @@ class ProductSeeder extends Seeder
                 'collection' => 'flannels',
             ],
             [
-                'title' => 'Apsara Flannel',
-                'handle' => 'apsara-flannel',
+                'title' => 'Static Flannel',
+                'handle' => 'static-flannel',
                 'price' => 42,
                 'sizes' => ['S', 'M', 'L', 'XL'],
                 'images' => [
@@ -83,8 +83,8 @@ class ProductSeeder extends Seeder
                 'collection' => 'flannels',
             ],
             [
-                'title' => 'Khobain Denim',
-                'handle' => 'khobain-denim',
+                'title' => 'Mute Denim',
+                'handle' => 'mute-denim',
                 'price' => 50,
                 'sizes' => ['S', 'M', 'L'],
                 'images' => [
@@ -95,40 +95,28 @@ class ProductSeeder extends Seeder
                 'collection' => 'bottoms',
             ],
             [
-                'title' => 'PCMKR Studded Belt - Cowhide',
-                'handle' => 'pcmkr-studded-belt-cowhide',
+                'title' => 'SHUT.UP Studded Belt - Cowhide',
+                'handle' => 'shutup-studded-belt-cowhide',
                 'price' => 40,
                 'sizes' => ['28-33', '33-38'],
                 'images' => [
                     'https://cdn.shopify.com/s/files/1/0875/4679/0081/files/studded-belt-cowhide-4.jpg?v=1793161640',
                     'https://cdn.shopify.com/s/files/1/0875/4679/0081/files/studded-belt-cowhide-5.jpg?v=1793161640',
                 ],
-                'description' => 'Genuine hair-on cowhide, studded after the vintage belts it takes from, with PEACEMAKER detailing through the tail. Every hide marks differently, so no two pieces are the same.',
+                'description' => 'Genuine hair-on cowhide, studded after the vintage belts it takes from, with SHUT.UP detailing through the tail. Every hide marks differently, so no two pieces are the same.',
                 'collection' => 'accessories',
             ],
             [
-                'title' => 'PCMKR Studded Belt - Black',
-                'handle' => 'pcmkr-studded-belt-black',
+                'title' => 'SHUT.UP Studded Belt - Black',
+                'handle' => 'shutup-studded-belt-black',
                 'price' => 40,
                 'sizes' => ['28-33', '33-38'],
                 'images' => [
                     'https://cdn.shopify.com/s/files/1/0875/4679/0081/files/studded-belt-black-4.jpg?v=1793161640',
                     'https://cdn.shopify.com/s/files/1/0875/4679/0081/files/studded-belt-black-5.jpg?v=1793161640',
                 ],
-                'description' => 'Genuine leather set with studded PEACEMAKER detailing, built after the vintage studded belts it takes from. Finished with a metal buckle and burnished edges.',
+                'description' => 'Genuine leather set with studded SHUT.UP detailing, built after the vintage studded belts it takes from. Finished with a metal buckle and burnished edges.',
                 'collection' => 'accessories',
-            ],
-            [
-                'title' => 'Motherland Zipup Chest Crest',
-                'handle' => 'motherland-zipup-chest-crest',
-                'price' => 55,
-                'sizes' => ['S', 'M', 'L', 'XL'],
-                'images' => [
-                    'https://cdn.shopify.com/s/files/1/0875/4679/0081/files/division-aop-zip-hoodie-3.jpg?v=1793161640',
-                    'https://cdn.shopify.com/s/files/1/0875/4679/0081/files/division-aop-zip-hoodie-2_12ac4138-9f8d-4d3c-82b8-063f66c74ae9.jpg?v=1793161640',
-                ],
-                'description' => 'A full-zip carrying original artwork by minothegenerator, printed edge to edge across the hood, body and sleeves with no repeat. 11 oz french terry with a brushed loopback interior.',
-                'collection' => 'outerwear',
             ],
         ];
 

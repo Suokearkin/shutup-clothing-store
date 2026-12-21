@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Contact — PCMKR KH')
+@section('title', 'Contact — SHUT.UP')
 
 @section('content')
 <div class="max-w-[860px] mx-auto px-5 pt-20 pb-20">
@@ -9,11 +9,11 @@
     <div class="text-[12px] leading-[2] text-[#333] mb-12">
         <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">Get in touch</h2>
         <p>
-            PCMKR KH<br>
+            SHUT.UP<br>
             Cambokicks, St 310, Phnom Penh, Cambodia<br>
-            Email: local@pcmkr.art<br>
+            Email: local@shutup.art<br>
             Phone: +855 99 564 942<br>
-            Instagram: <a href="https://www.instagram.com/pcmkr.art" target="_blank" rel="noreferrer" class="underline hover:opacity-60">@pcmkr.art</a>
+            Instagram: <a href="https://www.instagram.com/shut.up_xyz" target="_blank" rel="noreferrer" class="underline hover:opacity-60">@shut.up_xyz</a>
         </p>
     </div>
 

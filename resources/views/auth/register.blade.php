@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Create Account — PCMKR KH')
+@section('title', 'Create Account — SHUT.UP')
 
 @section('content')
 <div class="max-w-[380px] mx-auto px-5 py-24">

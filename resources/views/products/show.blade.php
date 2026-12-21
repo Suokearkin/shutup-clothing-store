@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', $product->title . ' — PCMKR KH')
+@section('title', $product->title . ' — SHUT.UP')
 
 @section('content')
 <form method="POST" action="{{ route('cart.add', $product) }}" id="pdp-form">

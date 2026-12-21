@@ -1,6 +1,6 @@
 @extends('layouts.app')
 
-@section('title', 'Order confirmed — PCMKR KH')
+@section('title', 'Order confirmed — SHUT.UP')
 
 @section('content')
 <div class="max-w-[600px] mx-auto px-5 pt-20 pb-20 text-center">

@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Terms — PCMKR KH')
+@section('title', 'Terms — SHUT.UP')
 
 @section('content')
 <div class="max-w-[860px] mx-auto px-5 pt-20 pb-20">
     <h1 class="text-[28px] font-medium tracking-[-0.01em] mb-8">Terms</h1>
     <div class="text-[12px] leading-[2] text-[#333] space-y-6">
-        <p>These Terms of Service govern your use of this website and any purchase you make from PCMKR KH ("PCMKR", "we", "us"). By accessing the site or placing an order, you agree to these terms.</p>
+        <p>These Terms of Service govern your use of this website and any purchase you make from SHUT.UP ("SHUT.UP", "we", "us"). By accessing the site or placing an order, you agree to these terms.</p>
 
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">1. Products</h2>
@@ -18,14 +18,14 @@
         </div>
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">3. Intellectual property</h2>
-            <p>All content on this site, including designs, graphics, artwork, photography, text and the PCMKR name and logos, belongs to PCMKR KH or is used with permission.</p>
+            <p>All content on this site, including designs, graphics, artwork, photography, text and the SHUT.UP name and logos, belongs to SHUT.UP or is used with permission.</p>
         </div>
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">4. Contact</h2>
             <p>
-                PCMKR KH<br>
+                SHUT.UP<br>
                 Cambokicks, St 310, Phnom Penh, Cambodia<br>
-                Email: local@pcmkr.art<br>
+                Email: local@shutup.art<br>
                 Phone: +855 99 564 942
             </p>
         </div>
