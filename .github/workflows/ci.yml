@@ -115,7 +115,15 @@ jobs:
           php artisan key:generate --ansi
 
       - name: Tests against MySQL
-        run: php artisan test
+        run: |
+          set +e
+          php artisan test 2>&1 | tee run.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            # Surface the first errors as annotations so they show on the run summary.
+            grep -m 8 -E "FAIL|Error|Exception|SQLSTATE|✕|failed" run.log | while IFS= read -r line; do echo "::error::${line:0:500}"; done
+          fi
+          exit "$rc"
 
   browser:
     name: browser tests (Dusk)
@@ -158,7 +166,15 @@ jobs:
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/up > /dev/null && break; sleep 1; done
 
       - name: Browser tests
-        run: php artisan dusk
+        run: |
+          set +e
+          php artisan dusk 2>&1 | tee run.log
+          rc=${PIPESTATUS[0]}
+          if [ "$rc" -ne 0 ]; then
+            # Surface the first errors as annotations so they show on the run summary.
+            grep -m 8 -E "FAIL|Error|Exception|SQLSTATE|✕|failed" run.log | while IFS= read -r line; do echo "::error::${line:0:500}"; done
+          fi
+          exit "$rc"
 
       - name: Upload failure screenshots and logs
         if: failure()
