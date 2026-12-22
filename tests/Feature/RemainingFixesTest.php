@@ -268,4 +268,17 @@ class RemainingFixesTest extends TestCase
         $this->assertStringContainsString('peer-checked:bg-[#111]', $html);
         $this->assertStringNotContainsString('text-blue-600', $html);
     }
+
+    // E-3
+    public function test_search_script_cancels_stale_requests(): void
+    {
+        $html = $this->get('/')->getContent();
+
+        $this->assertStringContainsString('new AbortController()', $html);
+        $this->assertStringContainsString('signal: controller.signal', $html);
+        $this->assertStringContainsString('searchController.abort()', $html);
+        // A response that is no longer the latest request must be ignored.
+        $this->assertStringContainsString('if (searchController !== controller) { return; }', $html);
+        $this->assertStringContainsString("err.name === 'AbortError'", $html);
+    }
 }

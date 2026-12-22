@@ -238,6 +238,7 @@
             var input = document.getElementById('search-input');
             var results = document.getElementById('search-results');
             var debounceTimer;
+            var searchController = null;
 
             function open() {
                 drawer.classList.add('is-open');
@@ -291,13 +292,23 @@
 
             input.addEventListener('input', function () {
                 clearTimeout(debounceTimer);
+                // Any in-flight request is now stale; cancel it so it can't overwrite newer results.
+                if (searchController) { searchController.abort(); searchController = null; }
                 var q = input.value.trim();
-                if (!q) { results.innerHTML = ''; return; }
+                if (!q) { results.textContent = ''; return; }
                 debounceTimer = setTimeout(function () {
-                    fetch('{{ route('search.suggest') }}?q=' + encodeURIComponent(q))
+                    var controller = new AbortController();
+                    searchController = controller;
+                    fetch('{{ route('search.suggest') }}?q=' + encodeURIComponent(q), { signal: controller.signal })
                         .then(function (r) { return r.json(); })
-                        .then(function (data) { render(data.products || []); })
-                        .catch(function () { results.innerHTML = ''; });
+                        .then(function (data) {
+                            if (searchController !== controller) { return; }
+                            render(data.products || []);
+                        })
+                        .catch(function (err) {
+                            if (err && err.name === 'AbortError') { return; }
+                            if (searchController === controller) { results.textContent = ''; }
+                        });
                 }, 200);
             });
         })();
