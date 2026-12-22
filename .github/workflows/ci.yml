@@ -163,6 +163,9 @@ jobs:
       # The server must live in the same step as the tests: a background process
       # started in an earlier step is gone by the time Chrome connects.
       - name: Browser tests
+        env:
+          # `dusk` picks .env.dusk.<APP_ENV>; the runner has no .env, so say which.
+          APP_ENV: local
         run: |
           set +e
           touch database/dusk.sqlite

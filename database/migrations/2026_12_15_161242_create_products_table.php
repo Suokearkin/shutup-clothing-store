@@ -16,7 +16,8 @@ return new class extends Migration
             $table->boolean('available')->default(true);
             $table->json('sizes')->nullable();
             $table->json('images')->nullable();
-            $table->text('description')->default('');
+            // MySQL doesn't allow a default on TEXT; the app always stores a string (see Admin\ProductController).
+            $table->text('description')->nullable();
             $table->string('collection')->nullable();
             $table->integer('sort_order')->default(0);
             $table->timestamps();
