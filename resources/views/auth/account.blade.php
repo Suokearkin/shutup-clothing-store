@@ -33,6 +33,34 @@
         </ul>
     @endif
 
+    <h2 class="text-[13px] uppercase tracking-[0.1em] text-[#8c8c8c] mt-10 mb-3">Change password</h2>
+
+    @if ($errors->any())
+        <div class="bg-red-50 text-red-700 text-[11px] uppercase tracking-[0.05em] px-3 py-2 mb-4">
+            {{ $errors->first() }}
+        </div>
+    @endif
+
+    <form method="POST" action="{{ route('account.password') }}" class="flex flex-col gap-4" id="change-password-form">
+        @csrf
+        @method('PUT')
+        <div>
+            <label class="block text-[10px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Current password</label>
+            <input type="password" name="current_password" required autocomplete="current-password" class="w-full border border-[#e5e5e5] px-3 py-2 text-[13px] outline-none focus:border-[#111]">
+        </div>
+        <div>
+            <label class="block text-[10px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">New password (min 8 characters)</label>
+            <input type="password" name="password" required autocomplete="new-password" class="w-full border border-[#e5e5e5] px-3 py-2 text-[13px] outline-none focus:border-[#111]">
+        </div>
+        <div>
+            <label class="block text-[10px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Confirm new password</label>
+            <input type="password" name="password_confirmation" required autocomplete="new-password" class="w-full border border-[#e5e5e5] px-3 py-2 text-[13px] outline-none focus:border-[#111]">
+        </div>
+        <button type="submit" class="bg-[#111] text-white uppercase text-[11px] tracking-[0.14em] py-3 hover:opacity-80 transition-opacity">
+            Change password
+        </button>
+    </form>
+
     <form method="POST" action="{{ route('logout') }}" class="mt-6">
         @csrf
         <button type="submit" class="text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] hover:text-[#111]">Log out</button>

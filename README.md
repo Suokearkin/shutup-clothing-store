@@ -66,7 +66,7 @@ Browser-side JavaScript (cart drawer, search) is only checked by asserting on pa
   cart.
 - Live search drawer (`/search/suggest`), newsletter signup, contact form, static pages
   (shipping, terms).
-- Accounts: register, login, logout, and an account page with order history.
+- Accounts: register, login, logout, forgot/reset password by emailed link, and an account page with order history and a change-password form.
 
 ### Admin (`/admin`, requires login and `is_admin`)
 - Dashboard: order count, revenue (excludes cancelled orders), product, sold-out, subscriber
@@ -126,13 +126,13 @@ routes/web.php               Every route
 tests/Feature/               Feature tests (the suite is the best spec of behaviour)
 ```
 
-Rate limits: login 5 a minute per email and IP (plus 30 a minute per IP), register, contact and
-newsletter 10 a minute, checkout 5 a minute.
+Rate limits: login 5 a minute per email and IP (plus 30 a minute per IP); forgot-password, change-password
+and checkout 5 a minute; register, reset-password, contact and newsletter 10 a minute.
 
 ## Known limitations
 
 - No real payment provider (demo checkout only).
-- No password reset or email verification; no change-password option.
+- No email verification (password reset and change-password do exist).
 - Guest orders are not linked to an account registered later with the same email.
 - Emails are sent only for order confirmation, not for shipped or cancelled orders.
 - Stock is a single number per product, not per size.

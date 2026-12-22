@@ -34,6 +34,10 @@
     </form>
 
     <p class="text-[11px] text-[#8c8c8c] mt-6">
+        <a href="{{ route('password.request') }}" class="text-[#111] underline">Forgot your password?</a>
+    </p>
+
+    <p class="text-[11px] text-[#8c8c8c] mt-2">
         No account? <a href="{{ route('register') }}" class="text-[#111] underline">Create one</a>
     </p>
 </div>
