@@ -31,7 +31,7 @@
 
         <p class="text-[12px] leading-[1.7] text-[#666]">
             <span id="pdp-short">{{ \Illuminate\Support\Str::limit($product->description, 90) }}</span>
-            @if (strlen($product->description) > 90)
+            @if (mb_strlen($product->description) > 90)
                 <button type="button" id="pdp-more-toggle" class="underline font-medium">Details +</button>
                 <span id="pdp-full" class="hidden">{{ $product->description }}</span>
             @endif

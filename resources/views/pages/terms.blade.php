@@ -14,7 +14,11 @@
         </div>
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">2. Orders and payment</h2>
-            <p>This is a demonstration storefront built for a class project. No real payments are processed and no orders are fulfilled.</p>
+            @if ($payByCard)
+                <p id="terms-payment">Orders are paid by card on Stripe's secure payment page. We never see or store your card details. An order is confirmed once Stripe tells us the payment went through; until then the items are held for you for about half an hour, and an order that isn't paid in that time is cancelled automatically and nothing is charged.</p>
+            @else
+                <p id="terms-payment">This is a demonstration storefront built for a class project. No real payments are processed and no orders are fulfilled.</p>
+            @endif
         </div>
         <div>
             <h2 class="text-[12px] font-medium uppercase tracking-[0.1em] mb-2">3. Intellectual property</h2>

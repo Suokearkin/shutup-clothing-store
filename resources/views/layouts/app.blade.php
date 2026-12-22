@@ -416,6 +416,7 @@
             var bodyEl = document.getElementById('cart-drawer-body');
             var footEl = document.getElementById('cart-drawer-foot');
             var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
+            var cartBase = '{{ url('/cart') }}/';
 
             function renderDrawer(data) {
                 bodyEl.innerHTML = data.items_html;
@@ -480,7 +481,7 @@
                 if (qtyBtn) {
                     var key = qtyBtn.closest('[data-cd-key]').getAttribute('data-cd-key');
                     var qty = qtyBtn.getAttribute('data-cd-qty');
-                    request('/cart/' + encodeURIComponent(key), {
+                    request(cartBase + encodeURIComponent(key), {
                         method: 'PATCH',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ quantity: qty }),
@@ -490,7 +491,7 @@
                 var removeBtn = e.target.closest('.cd__remove');
                 if (removeBtn) {
                     var removeKey = removeBtn.getAttribute('data-cd-key');
-                    request('/cart/' + encodeURIComponent(removeKey), { method: 'DELETE' });
+                    request(cartBase + encodeURIComponent(removeKey), { method: 'DELETE' });
                 }
             });
 

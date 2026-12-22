@@ -48,7 +48,7 @@
                 <td class="py-3 pr-4">{{ $product->available ? 'Yes' : 'No' }}</td>
                 <td class="py-3 pr-4 text-right whitespace-nowrap">
                     <a href="{{ route('admin.products.edit', $product) }}" class="text-[11px] uppercase tracking-[0.1em] hover:opacity-60 mr-4">Edit</a>
-                    <form method="POST" action="{{ route('admin.products.destroy', $product) }}" class="inline" onsubmit="return confirm('Delete {{ addslashes($product->title) }}? This cannot be undone.');">
+                    <form method="POST" action="{{ route('admin.products.destroy', $product) }}" class="inline" onsubmit="return confirm(@js('Delete '.$product->title.'? This cannot be undone.'));">
                         @csrf
                         @method('DELETE')
                         <button type="submit" class="text-[11px] uppercase tracking-[0.1em] text-red-600 hover:opacity-60">Delete</button>
