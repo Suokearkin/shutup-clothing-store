@@ -37,6 +37,10 @@
         </tr>
     </table>
 
+    <p style="margin-top: 20px;">
+        <a href="{{ $order->trackingUrl() }}" style="font-size: 12px; color: #111;">View your order online</a>
+    </p>
+
     @unless ($status === 'cancelled')
         <p style="font-size: 11px; color: #8c8c8c; margin-top: 24px;">
             Shipping to: {{ $order->address }}

@@ -7,9 +7,22 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\URL;
 
 class Order extends Model
 {
+    /** How long the link in an order email keeps working. */
+    public const TRACKING_LINK_DAYS = 90;
+
+    /**
+     * Signed link to this order's page, for order emails. Orders have no login,
+     * so the signature is what lets a guest open it from another browser.
+     */
+    public function trackingUrl(): string
+    {
+        return URL::temporarySignedRoute('cart.confirmation', now()->addDays(self::TRACKING_LINK_DAYS), ['order' => $this->id]);
+    }
+
     protected $fillable = [
         'user_id',
         'customer_name',

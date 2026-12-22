@@ -95,7 +95,9 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
    confirmation email is queued **after** the commit; a queue failure is logged and does not
    block the confirmation page.
 4. The confirmation page (`/order/{order}`) is only visible to the session that placed the
-   order, or to an admin. Orders placed while logged in also appear in account history.
+   order, to an admin, or to anyone holding the signed link (valid 90 days) in the order emails. That lets
+   a guest reopen their order from another browser. Orders placed while logged in also appear in
+   account history.
 
 Shipping is free from $75 and a flat $5 below that (`App\Services\CartService`). Money is
 stored as `decimal(10,2)` and rounded to cents in code; integer cents were considered and not

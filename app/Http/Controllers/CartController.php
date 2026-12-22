@@ -236,14 +236,16 @@ class CartController extends Controller
     /**
      * Only the session that placed this order (or an admin) may view its
      * confirmation page — orders have no account/login requirement, so the
-     * session is the only thing tying a visitor to "their" order.
+     * session is the only thing tying a visitor to "their" order. The signed
+     * link in the order emails (Order::trackingUrl()) also works, so a guest can
+     * come back from another browser or device.
      */
     public function confirmation(Request $request, Order $order)
     {
         $placedThisSession = in_array($order->id, $request->session()->get('placed_order_ids', []), true);
         $isAdmin = $request->user() && $request->user()->is_admin;
 
-        abort_unless($placedThisSession || $isAdmin, 404);
+        abort_unless($placedThisSession || $isAdmin || $request->hasValidSignature(), 404);
 
         return view('cart.confirmation', compact('order'));
     }
