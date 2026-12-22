@@ -9,6 +9,18 @@
     <p class="text-[13px] mb-1">{{ auth()->user()->name }}</p>
     <p class="text-[13px] text-[#8c8c8c] mb-8">{{ auth()->user()->email }}</p>
 
+    @unless (auth()->user()->hasVerifiedEmail())
+        <div class="border border-[#e5e5e5] bg-[#fafafa] px-4 py-3 mb-8" role="status" id="verify-banner">
+            <p class="text-[12px] mb-3">
+                Your email isn't verified yet. Verify it to see orders you placed as a guest with this address.
+            </p>
+            <form method="POST" action="{{ route('verification.send') }}">
+                @csrf
+                <button type="submit" class="text-[11px] uppercase tracking-[0.1em] underline hover:opacity-60">Resend verification email</button>
+            </form>
+        </div>
+    @endunless
+
     <a href="{{ route('cart.index') }}" class="block text-[11px] uppercase tracking-[0.1em] py-2 border-b border-[#eee] hover:opacity-60">Bag</a>
     <a href="{{ route('home') }}" class="block text-[11px] uppercase tracking-[0.1em] py-2 border-b border-[#eee] hover:opacity-60">Continue shopping</a>
     @if (auth()->user()->is_admin)

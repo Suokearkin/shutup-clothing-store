@@ -2,11 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Order;
 use App\Models\User;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 
 class AuthController extends Controller
 {
@@ -50,14 +51,20 @@ class AuthController extends Controller
             'password' => Hash::make($data['password']),
         ]);
 
-        // Attach orders this email placed as a guest, so they show in order history.
-        Order::whereNull('user_id')
-            ->whereRaw('LOWER(customer_email) = ?', [mb_strtolower(trim($user->email))])
-            ->update(['user_id' => $user->id]);
+        // Guest orders are NOT linked here: anyone can type any email at
+        // registration. They are linked once the email is verified (see
+        // App\Listeners\LinkGuestOrders).
+        try {
+            event(new Registered($user));
+        } catch (\Throwable $e) {
+            // The account exists; the user can use "Resend verification email".
+            Log::error('Verification email could not be sent.', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+        }
 
         Auth::login($user);
 
-        return redirect()->route('account.show');
+        return redirect()->route('account.show')
+            ->with('status', 'Account created. Check your email for a link to verify your address.');
     }
 
     public function logout(Request $request)

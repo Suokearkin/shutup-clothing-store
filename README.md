@@ -92,7 +92,9 @@ your normal one). Failure screenshots land in `tests/Browser/screenshots`. CI ru
 - The menu, search and cart drawers are modal dialogs: labelled, closed with Escape, focus kept inside while open and returned to the trigger on close, page behind made `inert`.
 - Live search drawer (`/search/suggest`), newsletter signup with a signed, non-expiring unsubscribe link (GET asks to confirm, POST removes the subscriber; also usable for one-click unsubscribe), contact form, static pages
   (shipping, terms).
-- Accounts: register, login, logout, forgot/reset password by emailed link, and an account page with order history and a change-password form.
+- Accounts: register, login, logout, email verification, forgot/reset password by emailed link, and an account page with order history and a change-password form.
+  Registering emails a verification link (`/email/verify/{id}/{hash}`, signed, valid 60 minutes). Until the email is verified the account page shows a banner with a "Resend verification email" button. Shopping and checkout don't need a verified email.
+  **Guest orders** placed with the same email (any letter case) are attached to the account only when the email is verified, never at registration, so nobody can claim another person's orders by typing their address.
 
 ### Admin (`/admin`, requires login and `is_admin`)
 - Dashboard: order count, revenue (excludes cancelled orders), product, sold-out, subscriber
@@ -163,13 +165,13 @@ tests/Feature/               Feature tests (the suite is the best spec of behavi
 ```
 
 Rate limits: login 5 a minute per email and IP (plus 30 a minute per IP); forgot-password, change-password
-and checkout 5 a minute; register, reset-password, contact and newsletter 10 a minute.
+and checkout 5 a minute; verification link and resend 6 a minute; register, reset-password, contact and newsletter 10 a minute.
 
 ## Known limitations
 
 - No real payment provider (demo checkout only).
-- No email verification (password reset and change-password do exist).
-- Guest orders are linked to an account registered later with the same email, without verifying that the email is theirs.
+- Verification is only needed for linking guest orders; nothing else is gated on it. Accounts that existed before verification was added show as unverified until they use the link (their already-linked orders stay).
+- Guest orders placed after the account's email was verified are not linked automatically.
 - No email when an order is marked delivered (confirmation, shipped and cancelled do send one).
 - Stock changes are logged (`stock_movements`) but there is no admin screen for the log yet.
 - No newsletter is sent by the app yet. When one is, put `$subscriber->unsubscribeUrl()` in its footer (the link flow exists).
