@@ -98,6 +98,8 @@ adopted for this project's size.
 `pending` → `shipped` → `delivered`, with `cancelled` allowed from `pending` or `shipped`.
 `delivered` and `cancelled` are final. Cancelling puts the ordered quantities back into stock,
 exactly once. Items whose product has been deleted are skipped.
+Marking an order `shipped` or `cancelled` queues an email to the customer after the change
+commits; a queue failure is logged and never fails the admin's update.
 
 ## Data model
 
@@ -134,7 +136,7 @@ and checkout 5 a minute; register, reset-password, contact and newsletter 10 a m
 - No real payment provider (demo checkout only).
 - No email verification (password reset and change-password do exist).
 - Guest orders are not linked to an account registered later with the same email.
-- Emails are sent only for order confirmation, not for shipped or cancelled orders.
+- No email when an order is marked delivered (confirmation, shipped and cancelled do send one).
 - Stock is a single number per product, not per size.
 - Newsletter has no unsubscribe flow.
 - Admin lists have no search or filtering.

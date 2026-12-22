@@ -4,9 +4,12 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Mail\OrderStatusUpdatedMail;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
@@ -33,7 +36,9 @@ class OrderController extends Controller
         ]);
         $new = $validated['status'];
 
-        $error = DB::transaction(function () use ($order, $new) {
+        $changed = false;
+
+        $error = DB::transaction(function () use ($order, $new, &$changed) {
             // Re-read under lock so two admins can't both cancel (and double-restock).
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
@@ -52,6 +57,7 @@ class OrderController extends Controller
             }
 
             $locked->update(['status' => $new]);
+            $changed = true;
 
             return null;
         });
@@ -60,6 +66,27 @@ class OrderController extends Controller
             return redirect()->route('admin.orders.show', $order)->with('error', $error);
         }
 
+        if ($changed && in_array($new, ['shipped', 'cancelled'], true)) {
+            $this->notifyCustomer($order->fresh(), $new);
+        }
+
         return redirect()->route('admin.orders.show', $order)->with('status', 'Order status updated.');
+    }
+
+    /**
+     * The status change is already committed, so a mail/queue failure is only
+     * logged; it must not turn a successful update into an error for the admin.
+     */
+    private function notifyCustomer(Order $order, string $status): void
+    {
+        try {
+            Mail::to($order->customer_email)->queue(new OrderStatusUpdatedMail($order, $status));
+        } catch (\Throwable $e) {
+            Log::error('Order status email could not be queued.', [
+                'order_id' => $order->id,
+                'status' => $status,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }
