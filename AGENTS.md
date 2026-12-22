@@ -8,6 +8,7 @@ features, checkout flow and data model. `DEPLOYMENT.md` covers production.
 - Run the app: `php artisan serve` (queue emails: `php artisan queue:work`)
 - Run tests: `composer test` or `php artisan test`. Run them before every commit; all must pass.
 - There is no frontend build. Tailwind comes from a CDN. Do not add Vite or npm steps.
+- Browser tests: `php artisan dusk` (see README); JavaScript changes should get a Dusk test.
 
 ## Conventions
 

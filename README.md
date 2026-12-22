@@ -60,6 +60,25 @@ Browser-side JavaScript (cart drawer, search) is only checked by asserting on pa
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request: `pint --test`,
 `composer test` and `composer audit` on PHP 8.3, plus the MySQL job above. Run `./vendor/bin/pint` locally to fix style.
 
+### Browser tests
+
+`tests/Browser` uses [Laravel Dusk](https://laravel.com/docs/dusk) to run the storefront JavaScript
+in real Chrome: the menu, search and cart drawers (open, Escape, focus), AJAX add-to-cart with its
+error messages, and live search. They are not part of `composer test`. You need Chrome and the
+`zip` PHP extension, and the CDN (Tailwind) must be reachable.
+
+```sh
+php artisan dusk:chrome-driver --detect                        # once: chromedriver matching your Chrome
+touch database/dusk.sqlite                                     # once: throwaway database
+php artisan serve --env=dusk.local --host=127.0.0.1 --port=8000   # in one terminal
+php artisan dusk                                               # in another
+```
+
+The environment is `.env.dusk.local` (own key and SQLite file; the tests reset that database, never
+your normal one). Failure screenshots land in `tests/Browser/screenshots`. CI runs these as the
+`browser` job.
+
+
 ## What's in the app
 
 ### Storefront
