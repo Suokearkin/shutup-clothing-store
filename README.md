@@ -1,58 +1,150 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# SHUT.UP
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+A Laravel clothing-store storefront with an admin panel. It started as a university
+assignment (a learning clone of a streetwear site's layout and UX) and has since been rebranded
+to an original identity, **SHUT.UP**. This README is the single source of truth for the project;
+`DEPLOYMENT.md` covers going live.
 
-## About Laravel
+Checkout is a **demo**: orders are real database records, but payment is pay-on-delivery and no
+money moves.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Stack
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- Laravel 13, PHP 8.3+, Blade templates, vanilla JavaScript (no SPA)
+- Tailwind CSS via CDN. There is **no frontend build step**: `package.json` and Vite are
+  leftover scaffolding that nothing loads.
+- SQLite locally, MySQL in production
+- Database-backed sessions and queue (`SESSION_DRIVER=database`, `QUEUE_CONNECTION=database`)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Getting started
 
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+```sh
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite        # SQLite file used by .env.example
+php artisan migrate --seed            # seeds the demo products (50 in stock each)
+php artisan storage:link              # needed for admin-uploaded product images
+php artisan serve                     # http://127.0.0.1:8000
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+Order confirmation emails are queued. To process them locally, run
+`php artisan queue:work` in a second terminal (with `MAIL_MAILER=log` they are written to
+`storage/logs/laravel.log`).
 
-## Contributing
+`composer setup` also runs `npm install` / `npm run build`, which this project does not need.
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### Create an admin user
 
-## Code of Conduct
+Registration never grants admin rights. Register an account at `/register`, then promote it:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```sh
+php artisan tinker --execute="App\Models\User::where('email', 'you@example.com')->update(['is_admin' => true]);"
+```
 
-## Security Vulnerabilities
+The admin panel is at `/admin`.
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+### Tests
 
-## License
+```sh
+composer test      # or: php artisan test
+```
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Tests run against in-memory SQLite with `QUEUE_CONNECTION=sync` and `MAIL_MAILER=array`.
+SQLite ignores row locks, so the checkout concurrency protection is not exercised for real.
+Browser-side JavaScript (cart drawer, search) is only checked by asserting on page source.
+
+## What's in the app
+
+### Storefront
+- Home (`/`) and catalog (`/shop`); sold-out products show a badge.
+- Product page (`/products/{handle}`): gallery, size picker (required when the product has
+  sizes), add to cart, related products.
+- Cart: slide-in drawer plus the full `/cart` page, which doubles as checkout. Quantities are
+  capped at 20 and at available stock. Lines for products that sold out, were hidden, or lost
+  the chosen size are dropped with a notice, and checkout stops until the customer reviews the
+  cart.
+- Live search drawer (`/search/suggest`), newsletter signup, contact form, static pages
+  (shipping, terms).
+- Accounts: register, login, logout, and an account page with order history.
+
+### Admin (`/admin`, requires login and `is_admin`)
+- Dashboard: order count, revenue (excludes cancelled orders), product, sold-out, subscriber
+  and unread-message counts, recent orders.
+- Products: create, edit, delete. Image uploads (JPEG, PNG, WebP, max 4 MB), per-image removal,
+  at least one image required, stock, sizes, collection, `sort_order`. Uploaded files are
+  cleaned up if the save fails.
+- Orders: list and detail, status changes.
+- Contact messages and newsletter subscribers (read-only lists).
+
+## How checkout works
+
+1. The cart lives in the session. Each line is keyed by `md5(handle|size)`, so any size text
+   (including `S/M`) is safe in a URL.
+2. `POST /checkout` (throttled to 5 a minute) validates the form, then inside a database
+   transaction locks the involved product rows, re-checks stock, and prices the order from the
+   **locked rows** (price, title, shipping), not the earlier cart copy.
+3. Stock is decremented, the order and its items are written, and the cart is cleared. The
+   confirmation email is queued **after** the commit; a queue failure is logged and does not
+   block the confirmation page.
+4. The confirmation page (`/order/{order}`) is only visible to the session that placed the
+   order, or to an admin. Orders placed while logged in also appear in account history.
+
+Shipping is free from $75 and a flat $5 below that (`App\Services\CartService`). Money is
+stored as `decimal(10,2)` and rounded to cents in code; integer cents were considered and not
+adopted for this project's size.
+
+### Order statuses
+`pending` → `shipped` → `delivered`, with `cancelled` allowed from `pending` or `shipped`.
+`delivered` and `cancelled` are final. Cancelling puts the ordered quantities back into stock,
+exactly once. Items whose product has been deleted are skipped.
+
+## Data model
+
+| Table | Notes |
+|---|---|
+| `users` | Standard auth user plus `is_admin`. |
+| `products` | `handle` (unique, used in URLs), `price`, `stock`, `available` (shown in storefront), `sizes` and `images` (JSON), `collection`, `sort_order`. Image entries are either external URLs or paths on the `public` disk. |
+| `orders` | Customer name, email, address, `total`, `status`, nullable `user_id`. |
+| `order_items` | Snapshot of title, size, price and quantity; `product_id` is nullable and becomes `NULL` if the product is deleted, so history survives. |
+| `contact_messages` | Contact form submissions, with `read_at`. |
+| `subscribers` | Newsletter emails (unique). |
+
+A product is **purchasable** when `available` is true and `stock` is above 0 (`Product::isPurchasable()`).
+
+## Code map
+
+```
+app/Http/Controllers/        Storefront controllers (Product, Cart, Search, Auth, Page, Contact, Newsletter)
+app/Http/Controllers/Admin/  Dashboard, Product, Order, ContactMessage, Subscriber
+app/Http/Middleware/EnsureUserIsAdmin.php
+app/Models/                  Product, Order, OrderItem, User, ContactMessage, Subscriber
+app/Services/CartService.php Shipping rules, quantity cap, cart line keys
+app/Mail/OrderConfirmationMail.php
+resources/views/             layouts/app (storefront shell + all JavaScript), products, cart, auth, pages, admin, emails
+routes/web.php               Every route
+tests/Feature/               Feature tests (the suite is the best spec of behaviour)
+```
+
+Rate limits: login 5 a minute per email and IP (plus 30 a minute per IP), register, contact and
+newsletter 10 a minute, checkout 5 a minute.
+
+## Known limitations
+
+- No real payment provider (demo checkout only).
+- No password reset or email verification; no change-password option.
+- Guest orders are not linked to an account registered later with the same email.
+- Emails are sent only for order confirmation, not for shipped or cancelled orders.
+- Stock is a single number per product, not per size.
+- Newsletter has no unsubscribe flow.
+- Admin lists have no search or filtering.
+
+## Deployment
+
+See [`DEPLOYMENT.md`](DEPLOYMENT.md): production `.env` values, queue worker, setting stock on
+existing products, storage link, permissions, proxies and timezone. The root `.htaccess` is a
+fallback for shared hosts that cannot point the document root at `public/`.
+
+## Contributing / agents
+
+Working conventions for people and coding agents are in [`AGENTS.md`](AGENTS.md).

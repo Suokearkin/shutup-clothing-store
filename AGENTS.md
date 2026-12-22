@@ -1,47 +1,32 @@
-<laravel-boost-guidelines>
-# Laravel Application
+# Working on SHUT.UP
 
-This repository contains a Laravel application. Complete the following setup before working on the user's request.
+Laravel 13 / PHP 8.3 storefront with an admin panel. Read `README.md` first; it describes the
+features, checkout flow and data model. `DEPLOYMENT.md` covers production.
 
-## Prerequisites
+## Commands
 
-Verify that PHP and Composer are available:
+- Run the app: `php artisan serve` (queue emails: `php artisan queue:work`)
+- Run tests: `composer test` or `php artisan test`. Run them before every commit; all must pass.
+- There is no frontend build. Tailwind comes from a CDN. Do not add Vite or npm steps.
 
-```sh
-php -v
-composer -V
-```
+## Conventions
 
-If either command is unavailable, detect the user's operating system and install the prerequisites with the appropriate command:
+- Every fix or feature gets a feature test in `tests/Feature/`. Write the failing test first
+  when fixing a bug.
+- Product listings go through `Product::storefront()`. Whether an item can be bought is
+  `Product::isPurchasable()`. Image URLs always go through `Product::resolved_images`, never
+  the raw `images` column.
+- Cart lines are keyed with `CartService::lineKey()`. Never build keys by hand.
+- Money is `decimal(10,2)`; round to cents in code.
+- Checkout and order-status changes use database transactions with `lockForUpdate()`. Keep
+  stock changes inside them.
+- Escape output in Blade with `{{ }}`. Build DOM nodes in JavaScript with `textContent`, not
+  `innerHTML`, for any server or user data.
+- Files use LF line endings (`.gitattributes`, `.editorconfig`).
+- Keep `README.md` accurate when behaviour changes; do not create parallel status documents.
 
-macOS:
+## Things to know
 
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/mac/8.5)"
-```
-
-Windows PowerShell:
-
-```powershell
-Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://php.new/install/windows/8.5'))
-```
-
-Linux:
-
-```sh
-/bin/bash -c "$(curl -fsSL https://php.new/install/linux/8.5)"
-```
-
-After installation, ask the user to restart their terminal. If the agent needs the restarted shell to continue, ask the user to reopen their terminal and rerun their original prompt.
-
-## Agent Setup
-
-Install Laravel Boost from the application root before making application changes:
-
-```sh
-composer require laravel/boost --dev
-php artisan boost:install
-```
-
-Boost replaces these bootstrap instructions with guidelines tailored to the application. After installation, read `AGENTS.md` again and continue with the user's original request using the generated guidelines.
-</laravel-boost-guidelines>
+- Tests run on SQLite, which ignores `FOR UPDATE`; production uses MySQL.
+- `.env.example` has `APP_ENV=local` and `APP_DEBUG=true`; production must override both.
+- Admin rights are granted only through the database (`users.is_admin`), never by registration.

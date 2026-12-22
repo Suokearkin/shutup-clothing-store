@@ -443,4 +443,31 @@ class RemainingFixesTest extends TestCase
 
         $this->assertSame([], Storage::disk('public')->allFiles('products'));
     }
+
+    // E-5
+    public function test_docs_are_consolidated_into_one_accurate_readme(): void
+    {
+        foreach (['PROJECT_BLUEPRINT.md', 'PROJECT_OVERVIEW.md', 'PROJECT_SUMMARY.md'] as $old) {
+            $this->assertFileDoesNotExist(base_path($old));
+        }
+
+        $readme = file_get_contents(base_path('README.md'));
+        $this->assertStringContainsString('SHUT.UP', $readme);
+        $this->assertStringContainsString('DEPLOYMENT.md', $readme);
+        $this->assertStringContainsString('md5(handle|size)', $readme);
+        $this->assertStringNotContainsString('About Laravel', $readme);
+        $this->assertStringNotContainsString('PCMKR', $readme);
+        $this->assertStringNotContainsString('10-minute', $readme);
+    }
+
+    public function test_agent_guidelines_replace_the_unexpanded_boost_bootstrap(): void
+    {
+        $agents = file_get_contents(base_path('AGENTS.md'));
+        $claude = file_get_contents(base_path('CLAUDE.md'));
+
+        $this->assertStringNotContainsString('laravel-boost-guidelines', $agents);
+        $this->assertStringNotContainsString('laravel-boost-guidelines', $claude);
+        $this->assertStringContainsString('php artisan test', $agents);
+        $this->assertStringContainsString('@AGENTS.md', $claude);
+    }
 }
