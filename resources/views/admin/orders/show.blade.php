@@ -48,7 +48,7 @@
     @csrf
     @method('PATCH')
     <select name="status" class="border border-[#ddd] px-3 py-2 text-[13px] uppercase tracking-[0.05em]">
-        @foreach (['pending', 'shipped', 'delivered'] as $status)
+        @foreach (array_merge([$order->status], \App\Models\Order::TRANSITIONS[$order->status] ?? []) as $status)
             <option value="{{ $status }}" {{ $order->status === $status ? 'selected' : '' }}>{{ ucfirst($status) }}</option>
         @endforeach
     </select>

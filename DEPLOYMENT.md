@@ -39,11 +39,12 @@ Checked the rest of `.env.example` against what's actually used by the app:
 - **`SESSION_DRIVER=database`, `QUEUE_CONNECTION=database`, `CACHE_STORE=database`**
   — all fine to keep as-is; they just ride on whatever `DB_*` connection is
   configured, so once the MySQL vars above are set these work unchanged.
-- **`MAIL_MAILER=log`** — the app never actually sends email (`grep`-ed the
-  codebase: no `Mail::` usage anywhere). Contact form and newsletter signups
-  just write to the database. So this can stay as `log` indefinitely; only
-  revisit it if a real "email me on contact form submit" feature gets added
-  later.
+- **`MAIL_MAILER`** — the app sends an order confirmation email after
+  checkout (`App\Mail\OrderConfirmationMail`, queued). `MAIL_MAILER=log` only
+  writes emails to the log, so set a real mailer (`smtp` plus the `MAIL_HOST`,
+  `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS` values)
+  before launch, or customers will never receive confirmations. See section 10
+  for the queue worker those emails also need.
 - **`FILESYSTEM_DISK`** — the product-image upload feature stores files via
   `Storage::disk('public')` explicitly in code, not the default disk, so this
   variable's value doesn't affect it either way. No change needed.
@@ -206,3 +207,28 @@ files, which `.env.example` already covers (including commented-out `DB_*`
 lines for the MySQL switch). Combined with this document, `.env.example` plus
 filled-in placeholder values is sufficient to stand up a working production
 `.env` — nothing the live app needs is missing from it entirely.
+
+## 10. Go-live checklist (production hardening)
+
+1. **`.env`**: `APP_ENV=production` and `APP_DEBUG=false` (see section 1).
+   `.env.example` ships with `local`/`true` for development, so these must be
+   overridden on the server.
+2. **Queue worker**: `QUEUE_CONNECTION=database` means order confirmation
+   emails sit in the `jobs` table until a worker processes them. Run
+   `php artisan queue:work --tries=3` under a supervisor (or a cron-triggered
+   `php artisan queue:work --stop-when-empty` every minute on shared hosting).
+   After each deploy run `php artisan queue:restart`. Without a worker, no
+   confirmation email is ever sent. A queueing failure is logged
+   (`storage/logs`) but does not block checkout.
+3. **Stock on existing products**: the `stock` column defaults to `0`, so every
+   product that existed before the stock migration shows as **sold out** after
+   `php artisan migrate`. Set real stock in Admin > Products, or in bulk:
+   `php artisan tinker --execute="App\Models\Product::query()->update(['stock' => 50]);"`
+   (replace 50 with the real figure). Seeded demo products already get a stock
+   of 50.
+4. **Create an admin user**: registration never grants admin rights. Register a
+   normal account on `/register`, then promote it on the server:
+   `php artisan tinker --execute="App\Models\User::where('email', 'you@example.com')->update(['is_admin' => true]);"`
+   The admin panel is at `/admin`.
+5. `php artisan migrate --force`, `php artisan storage:link`, and
+   `php artisan config:cache route:cache view:cache` after setting `.env`.

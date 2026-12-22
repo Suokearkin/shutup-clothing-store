@@ -10,6 +10,9 @@
                              class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-300 group-hover:opacity-100">
                     @endif
                 @endif
+                @if ($product->isSoldOut())
+                    <span class="absolute top-2 left-2 bg-white/90 text-[#111] text-[9px] uppercase tracking-[0.1em] px-2 py-1" data-sold-out-badge>Sold out</span>
+                @endif
             </a>
             <div class="flex items-center justify-between pt-1 px-1">
                 <a href="{{ route('products.show', $product) }}" class="text-[11px] font-medium uppercase tracking-[0.03em] hover:opacity-60 transition-opacity">

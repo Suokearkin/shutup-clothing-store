@@ -30,6 +30,11 @@
     </div>
 
     <div class="mb-4">
+        <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Sort order (lower shows first)</label>
+        <input type="number" step="1" min="0" name="sort_order" value="{{ old('sort_order', $product->sort_order ?? 0) }}" class="w-full border border-[#ddd] px-3 py-2 text-[13px]">
+    </div>
+
+    <div class="mb-4">
         <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Sizes (comma-separated, e.g. S, M, L, XL)</label>
         <input type="text" name="sizes" value="{{ old('sizes', is_array($product->sizes) ? implode(', ', $product->sizes) : '') }}" class="w-full border border-[#ddd] px-3 py-2 text-[13px]">
     </div>

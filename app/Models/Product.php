@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -31,6 +32,14 @@ class Product extends Model
         'price' => 'decimal:2',
         'stock' => 'integer',
     ];
+
+    /**
+     * Products shown in the storefront, in display order.
+     */
+    public function scopeStorefront(Builder $query): Builder
+    {
+        return $query->where('available', true)->orderBy('sort_order');
+    }
 
     public function getRouteKeyName(): string
     {

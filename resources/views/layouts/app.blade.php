@@ -58,7 +58,6 @@
         .cart-drawer__head h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .1em; font-weight: 500; }
         .cart-drawer__head h2 span { color: #E8336D; font-weight: 400; }
         .cart-drawer__close { color: #111; }
-        .cart-drawer__reserve { display: flex; align-items: center; justify-content: center; gap: 8px; background: #f4f1ea; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; padding: 10px 16px; }
         .cart-drawer__body { flex: 1; overflow-y: auto; padding: 8px 20px 16px; }
         .cd__empty { padding: 40px 0; text-align: center; font-size: 12px; color: #8c8c8c; }
         .cd__empty a { display: inline-block; margin-top: 10px; text-decoration: underline; text-underline-offset: 3px; color: #111; text-transform: uppercase; font-size: 11px; letter-spacing: .1em; }
@@ -154,10 +153,6 @@
                     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2" y1="2" x2="16" y2="16"></line><line x1="16" y1="2" x2="2" y2="16"></line></svg>
                 </button>
             </header>
-            <div class="cart-drawer__reserve" id="cart-drawer-reserve" style="display: none;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="13" r="8"></circle><path d="M12 9v4l3 2"></path><path d="M9 2h6"></path></svg>
-                Your cart is reserved for <span id="cart-drawer-timer">10:00</span>
-            </div>
             <div class="cart-drawer__body" id="cart-drawer-body"></div>
             <footer class="cart-drawer__foot" id="cart-drawer-foot"></footer>
         </aside>
@@ -317,36 +312,12 @@
             var countEl = document.getElementById('cart-drawer-count');
             var bodyEl = document.getElementById('cart-drawer-body');
             var footEl = document.getElementById('cart-drawer-foot');
-            var reserveEl = document.getElementById('cart-drawer-reserve');
-            var timerEl = document.getElementById('cart-drawer-timer');
             var csrfToken = document.querySelector('meta[name="csrf-token"]').content;
-            var reserveInterval = null;
-
-            function startReserveTimer() {
-                clearInterval(reserveInterval);
-                var seconds = 10 * 60;
-                reserveEl.style.display = 'flex';
-                function tick() {
-                    var m = Math.floor(seconds / 60);
-                    var s = seconds % 60;
-                    timerEl.textContent = m + ':' + (s < 10 ? '0' : '') + s;
-                    if (seconds <= 0) { clearInterval(reserveInterval); return; }
-                    seconds--;
-                }
-                tick();
-                reserveInterval = setInterval(tick, 1000);
-            }
 
             function renderDrawer(data) {
                 bodyEl.innerHTML = data.items_html;
                 footEl.innerHTML = data.foot_html;
                 countEl.textContent = '(' + data.count + ')';
-                if (data.count > 0) {
-                    startReserveTimer();
-                } else {
-                    clearInterval(reserveInterval);
-                    reserveEl.style.display = 'none';
-                }
             }
 
             function showError(message) {
@@ -371,7 +342,7 @@
                         return r.json().catch(function () { return {}; }).then(function (data) {
                             if (!r.ok || typeof data.items_html !== 'string') {
                                 var first = data && data.errors ? Object.values(data.errors)[0] : null;
-                                var msg = (first && first[0]) || 'Something went wrong. Please try again.';
+                                var msg = (first && first[0]) || (r.status === 422 && data.message) || 'Something went wrong. Please try again.';
                                 if (r.status === 419) { msg = 'Your session expired. Please refresh the page.'; }
                                 throw new Error(msg);
                             }

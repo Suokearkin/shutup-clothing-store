@@ -37,7 +37,7 @@ class CartController extends Controller
     {
         if (! $product->isPurchasable()) {
             if ($request->wantsJson()) {
-                return $this->drawerResponse($request);
+                return response()->json(['message' => 'That item is sold out.'], 422);
             }
 
             return back()->with('error', 'That item is sold out.');
@@ -175,17 +175,18 @@ class CartController extends Controller
                 }
 
                 // Price everything from the locked rows, not the pre-lock cart copy.
-                $subtotal = 0;
+                $subtotal = 0.0;
                 foreach ($cart['items'] as $item) {
                     $subtotal += $lockedProducts->get($item['product']->id)->price * $item['quantity'];
                 }
-                $shipping = CartService::shippingFor((float) $subtotal);
+                $subtotal = round($subtotal, 2);
+                $shipping = CartService::shippingFor($subtotal);
 
                 $order = Order::create([
                     'customer_name' => trim($data['first_name'] . ' ' . $data['last_name']),
                     'customer_email' => $data['customer_email'],
                     'address' => $fullAddress,
-                    'total' => $subtotal + $shipping,
+                    'total' => round($subtotal + $shipping, 2),
                     'status' => 'pending',
                     'user_id' => auth()->id(),
                 ]);
@@ -268,6 +269,11 @@ class CartController extends Controller
                 continue;
             }
 
+            if (! empty($product->sizes) && ! in_array($entry['size'] ?? null, $product->sizes, true)) {
+                $notices[] = "The selected size of {$product->title} is no longer available, so it was removed from your cart.";
+                continue;
+            }
+
             $quantity = min($entry['quantity'], $product->stock, CartService::MAX_ITEM_QUANTITY);
             if ($quantity < $entry['quantity']) {
                 $notices[] = "Only {$product->stock} of {$product->title} left; your quantity was reduced.";
@@ -291,6 +297,6 @@ class CartController extends Controller
             $request->session()->put('cart', $cleaned);
         }
 
-        return ['items' => $items, 'total' => $total, 'notices' => $sync ? $notices : []];
+        return ['items' => $items, 'total' => round($total, 2), 'notices' => $sync ? $notices : []];
     }
 }

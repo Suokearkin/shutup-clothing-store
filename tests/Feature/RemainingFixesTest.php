@@ -1,0 +1,239 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
+use Tests\TestCase;
+
+class RemainingFixesTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function admin(): User
+    {
+        return User::factory()->create(['is_admin' => true]);
+    }
+
+    private function orderFor(Product $product, int $qty = 2, string $status = 'pending', float $total = 40): Order
+    {
+        $order = Order::create([
+            'customer_name' => 'A', 'customer_email' => 'a@b.com', 'address' => 'x',
+            'total' => $total, 'status' => $status,
+        ]);
+        $order->items()->create([
+            'product_id' => $product->id, 'title' => $product->title, 'size' => 'M',
+            'price' => 20, 'quantity' => $qty,
+        ]);
+
+        return $order;
+    }
+
+    // 1
+    public function test_sold_out_products_get_a_badge_on_home_and_shop_grids(): void
+    {
+        Product::factory()->create(['title' => 'Gone Tee', 'stock' => 0]);
+        Product::factory()->create(['title' => 'Here Tee', 'stock' => 5]);
+
+        foreach (['/', '/shop'] as $url) {
+            $html = $this->get($url)->assertOk()->getContent();
+            $this->assertSame(1, substr_count($html, 'data-sold-out-badge'), "badge count on {$url}");
+        }
+    }
+
+    // 2
+    public function test_adding_a_sold_out_product_via_json_returns_a_422_message(): void
+    {
+        $product = Product::factory()->create(['stock' => 0]);
+
+        $this->postJson("/cart/add/{$product->handle}", ['size' => 'M'])
+            ->assertStatus(422)
+            ->assertJsonPath('message', 'That item is sold out.');
+        $this->assertEmpty(session('cart', []));
+    }
+
+    public function test_drawer_script_surfaces_the_422_message(): void
+    {
+        $this->assertStringContainsString('r.status === 422 && data.message', $this->get('/')->getContent());
+    }
+
+    // 3
+    public function test_the_fake_reservation_timer_is_gone(): void
+    {
+        $html = $this->get('/')->getContent();
+
+        $this->assertStringNotContainsString('reserved for', $html);
+        $this->assertStringNotContainsString('cart-drawer-timer', $html);
+        $this->assertStringNotContainsString('startReserveTimer', $html);
+    }
+
+    // 4
+    public function test_storefront_scope_filters_unavailable_and_orders_by_sort_order(): void
+    {
+        Product::factory()->create(['handle' => 'b', 'sort_order' => 2]);
+        Product::factory()->create(['handle' => 'a', 'sort_order' => 1]);
+        Product::factory()->create(['handle' => 'hidden', 'title' => 'Zzqx Unlisted', 'available' => false]);
+
+        $this->assertSame(['a', 'b'], Product::storefront()->pluck('handle')->all());
+        $this->get('/shop')->assertOk()->assertDontSee('Zzqx Unlisted');
+    }
+
+    // 5
+    public function test_deployment_doc_covers_the_go_live_steps(): void
+    {
+        $doc = file_get_contents(base_path('DEPLOYMENT.md'));
+
+        foreach (['APP_DEBUG=false', 'APP_ENV=production', 'queue:work', 'is_admin', 'stock'] as $needle) {
+            $this->assertStringContainsString($needle, $doc);
+        }
+    }
+
+    // 6
+    public function test_a_removed_size_is_dropped_from_the_cart_with_a_notice_and_blocks_checkout(): void
+    {
+        $product = Product::factory()->create(['title' => 'Size Tee', 'sizes' => ['S', 'M']]);
+        $cart = ['cart' => ["{$product->handle}|L" => ['handle' => $product->handle, 'size' => 'L', 'quantity' => 1]]];
+
+        $this->withSession($cart)->get('/cart')
+            ->assertSee('selected size of Size Tee is no longer available', false);
+        $this->assertEmpty(session('cart'));
+
+        $this->withSession($cart)->post('/checkout', [
+            'first_name' => 'A', 'last_name' => 'B', 'customer_email' => 'a@b.com', 'address' => '1', 'city' => 'X',
+        ])->assertSessionHas('error');
+        $this->assertDatabaseCount('orders', 0);
+    }
+
+    public function test_a_still_valid_size_stays_in_the_cart(): void
+    {
+        $product = Product::factory()->create(['sizes' => ['S', 'M']]);
+        $cart = ['cart' => ["{$product->handle}|M" => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1]]];
+
+        $this->withSession($cart)->get('/cart')->assertDontSee('no longer available');
+        $this->assertCount(1, session('cart'));
+    }
+
+    // 7
+    public function test_admin_can_set_sort_order_on_create_and_update(): void
+    {
+        $admin = $this->admin();
+        $base = ['title' => 'Sorted', 'price' => 5, 'stock' => 1, 'sizes' => 'S'];
+        $product = Product::factory()->create(['sort_order' => 3]);
+
+        $this->actingAs($admin)->get("/admin/products/{$product->handle}/edit")->assertSee('name="sort_order"', false);
+        $this->actingAs($admin)->get('/admin/products/create')->assertSee('name="sort_order"', false);
+
+        $this->actingAs($admin)->put("/admin/products/{$product->handle}", $base + ['handle' => $product->handle, 'sort_order' => 9])
+            ->assertSessionHasNoErrors();
+        $this->assertSame(9, $product->fresh()->sort_order);
+
+        // Left blank keeps the existing value; invalid values are rejected.
+        $this->actingAs($admin)->put("/admin/products/{$product->handle}", $base + ['handle' => $product->handle]);
+        $this->assertSame(9, $product->fresh()->sort_order);
+        $this->actingAs($admin)->put("/admin/products/{$product->handle}", $base + ['handle' => $product->handle, 'sort_order' => -1])
+            ->assertSessionHasErrors('sort_order');
+    }
+
+    // 8
+    public function test_delivered_orders_cannot_move_backwards(): void
+    {
+        $order = $this->orderFor(Product::factory()->create(), 1, 'delivered');
+
+        $this->actingAs($this->admin())->patch("/admin/orders/{$order->id}/status", ['status' => 'pending'])
+            ->assertSessionHas('error');
+        $this->assertSame('delivered', $order->fresh()->status);
+    }
+
+    public function test_pending_can_progress_to_shipped_and_delivered(): void
+    {
+        $order = $this->orderFor(Product::factory()->create(), 1);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->patch("/admin/orders/{$order->id}/status", ['status' => 'shipped'])->assertSessionHas('status');
+        $this->actingAs($admin)->patch("/admin/orders/{$order->id}/status", ['status' => 'delivered'])->assertSessionHas('status');
+        $this->assertSame('delivered', $order->fresh()->status);
+    }
+
+    public function test_cancelling_an_order_restocks_items_exactly_once(): void
+    {
+        $product = Product::factory()->create(['stock' => 3]);
+        $order = $this->orderFor($product, 2);
+        $admin = $this->admin();
+
+        $this->actingAs($admin)->patch("/admin/orders/{$order->id}/status", ['status' => 'cancelled']);
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(5, $product->fresh()->stock);
+
+        // Repeating the request, or trying to reopen it, never restocks again.
+        $this->actingAs($admin)->patch("/admin/orders/{$order->id}/status", ['status' => 'cancelled']);
+        $this->actingAs($admin)->patch("/admin/orders/{$order->id}/status", ['status' => 'pending'])->assertSessionHas('error');
+        $this->assertSame(5, $product->fresh()->stock);
+        $this->assertSame('cancelled', $order->fresh()->status);
+    }
+
+    public function test_cancelling_skips_items_whose_product_was_deleted(): void
+    {
+        $product = Product::factory()->create(['stock' => 1]);
+        $order = $this->orderFor($product, 2);
+        $product->delete();
+
+        $this->actingAs($this->admin())->patch("/admin/orders/{$order->id}/status", ['status' => 'cancelled'])
+            ->assertSessionHasNoErrors();
+        $this->assertSame('cancelled', $order->fresh()->status);
+    }
+
+    public function test_a_delivered_order_cannot_be_cancelled(): void
+    {
+        $product = Product::factory()->create(['stock' => 1]);
+        $order = $this->orderFor($product, 1, 'delivered');
+
+        $this->actingAs($this->admin())->patch("/admin/orders/{$order->id}/status", ['status' => 'cancelled'])
+            ->assertSessionHas('error');
+        $this->assertSame(1, $product->fresh()->stock);
+    }
+
+    // 9
+    public function test_dashboard_revenue_excludes_cancelled_orders(): void
+    {
+        $product = Product::factory()->create();
+        $this->orderFor($product, 1, 'pending', 100);
+        $this->orderFor($product, 1, 'delivered', 50);
+        $this->orderFor($product, 1, 'cancelled', 999);
+
+        $this->actingAs($this->admin())->get('/admin')->assertOk()
+            ->assertSee('$150.00', false)
+            ->assertDontSee('1,149.00', false);
+    }
+
+    // 10
+    public function test_login_is_throttled_per_email_and_ip(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => 'victim@example.com', 'password' => 'wrong'])->assertStatus(302);
+        }
+
+        $this->post('/login', ['email' => 'victim@example.com', 'password' => 'wrong'])->assertStatus(429);
+        // Same email, different case, is the same bucket.
+        $this->post('/login', ['email' => 'VICTIM@example.com', 'password' => 'wrong'])->assertStatus(429);
+        // A different account from the same IP is not locked out.
+        $this->post('/login', ['email' => 'other@example.com', 'password' => 'wrong'])->assertStatus(302);
+    }
+
+    // 11
+    public function test_checkout_totals_are_exact_to_the_cent(): void
+    {
+        Mail::fake();
+        $product = Product::factory()->create(['price' => 19.99, 'stock' => 10, 'sizes' => ['M']]);
+        $cart = ['cart' => ["{$product->handle}|M" => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 3]]];
+
+        $this->withSession($cart)->post('/checkout', [
+            'first_name' => 'A', 'last_name' => 'B', 'customer_email' => 'a@b.com', 'address' => '1', 'city' => 'X',
+        ]);
+
+        // 3 x 19.99 = 59.97, below the free-shipping threshold, so +5.00 shipping.
+        $this->assertEquals(64.97, Order::first()->total);
+    }
+}

@@ -142,6 +142,7 @@ class ProductController extends Controller
             ],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],
+            'sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
             'sizes' => ['required', 'string'],
             'description' => ['nullable', 'string'],
             'collection' => ['nullable', 'string', Rule::in($this->collectionOptions())],
@@ -154,6 +155,7 @@ class ProductController extends Controller
             ->values()
             ->all();
 
+        $validated['sort_order'] = $validated['sort_order'] ?? ($product?->sort_order ?? 0);
         $validated['available'] = $request->boolean('available');
         $validated['description'] = $validated['description'] ?? '';
 
