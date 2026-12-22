@@ -37,7 +37,7 @@
                 <li class="flex items-center justify-between py-3 border-b border-[#eee] text-[13px]">
                     <div>
                         <span class="block">Order #{{ $order->id }}</span>
-                        <span class="block text-[11px] text-[#8c8c8c]">{{ $order->created_at->format('M j, Y') }} &middot; {{ ucfirst($order->status) }}</span>
+                        <span class="block text-[11px] text-[#8c8c8c]">{{ $order->created_at->format('M j, Y') }} &middot; {{ $order->statusLabel() }}</span>
                     </div>
                     <span>${{ number_format($order->total, 2) }}</span>
                 </li>

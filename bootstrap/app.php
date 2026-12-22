@@ -13,9 +13,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Stripe's webhook can't send a CSRF token; its signature is checked instead.
         // One-click unsubscribe (RFC 8058) is POSTed by mail clients with no CSRF
         // token; the signed URL is what authorises it.
-        $middleware->validateCsrfTokens(except: ['newsletter/unsubscribe/*']);
+        $middleware->validateCsrfTokens(except: ['newsletter/unsubscribe/*', 'webhooks/stripe']);
 
         $middleware->alias([
             'admin' => EnsureUserIsAdmin::class,

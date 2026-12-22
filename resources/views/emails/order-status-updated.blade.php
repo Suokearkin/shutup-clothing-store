@@ -5,7 +5,11 @@
 
     @if ($status === 'cancelled')
         <p style="font-size: 13px;">
-            Your order #{{ $order->id }} has been cancelled. You won't be charged for it.
+            @if ($order->paid_at)
+                Your order #{{ $order->id }} has been cancelled. Since you've already paid, we'll be in touch about your refund.
+            @else
+                Your order #{{ $order->id }} has been cancelled. You won't be charged for it.
+            @endif
             If you didn't expect this, just reply to this email.
         </p>
     @else

@@ -6,8 +6,7 @@ use App\Http\Controllers\Admin\Concerns\ReadsListFilters;
 use App\Http\Controllers\Controller;
 use App\Mail\OrderStatusUpdatedMail;
 use App\Models\Order;
-use App\Models\Product;
-use App\Models\StockMovement;
+use App\Services\StripeGateway;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -49,8 +48,9 @@ class OrderController extends Controller
         $new = $validated['status'];
 
         $changed = false;
+        $openSession = null;
 
-        $error = DB::transaction(function () use ($order, $new, &$changed) {
+        $error = DB::transaction(function () use ($order, $new, &$changed, &$openSession) {
             // Re-read under lock so two admins can't both cancel (and double-restock).
             $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
 
@@ -63,11 +63,11 @@ class OrderController extends Controller
             }
 
             if ($new === 'cancelled') {
-                foreach ($locked->items()->whereNotNull('product_id')->get() as $item) {
-                    // Lock the product first (same order as checkout), then put the units back on their size.
-                    $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
-                    $product?->lockSizeStocks()
-                        ->changeStock($item->size, $item->quantity, StockMovement::CANCEL, $locked->id, auth()->id());
+                $locked->restockItems(auth()->id());
+
+                // An unpaid order's Stripe page must stop accepting payment.
+                if ($locked->status === 'pending_payment') {
+                    $openSession = $locked->stripe_session_id;
                 }
             }
 
@@ -81,11 +81,30 @@ class OrderController extends Controller
             return redirect()->route('admin.orders.show', $order)->with('error', $error);
         }
 
+        if ($openSession) {
+            $this->expireStripeSession($order, $openSession);
+        }
+
         if ($changed && in_array($new, ['shipped', 'cancelled'], true)) {
             $this->notifyCustomer($order->fresh(), $new);
         }
 
         return redirect()->route('admin.orders.show', $order)->with('status', 'Order status updated.');
+    }
+
+    /**
+     * Best effort: if Stripe can't be reached the session still expires by itself,
+     * and the webhook finds the order already cancelled and does nothing.
+     */
+    private function expireStripeSession(Order $order, string $sessionId): void
+    {
+        try {
+            app(StripeGateway::class)->expireSession($sessionId);
+        } catch (\Throwable $e) {
+            Log::warning('Stripe session could not be expired after cancelling the order.', [
+                'order_id' => $order->id, 'session' => $sessionId, 'error' => $e->getMessage(),
+            ]);
+        }
     }
 
     /**

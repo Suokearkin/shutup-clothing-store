@@ -49,7 +49,7 @@
     @method('PATCH')
     <select name="status" class="border border-[#ddd] px-3 py-2 text-[13px] uppercase tracking-[0.05em]">
         @foreach (array_merge([$order->status], \App\Models\Order::TRANSITIONS[$order->status] ?? []) as $status)
-            <option value="{{ $status }}" {{ $order->status === $status ? 'selected' : '' }}>{{ ucfirst($status) }}</option>
+            <option value="{{ $status }}" {{ $order->status === $status ? 'selected' : '' }}>{{ (new \App\Models\Order(['status' => $status]))->statusLabel() }}</option>
         @endforeach
     </select>
     <button type="submit" class="bg-[#111] text-white text-[11px] uppercase tracking-[0.1em] px-4 py-2 hover:opacity-80 transition-opacity">

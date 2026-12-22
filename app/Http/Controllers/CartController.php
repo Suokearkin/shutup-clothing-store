@@ -8,6 +8,7 @@ use App\Models\OrderItem;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Services\CartService;
+use App\Services\StripeGateway;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -154,7 +155,7 @@ class CartController extends Controller
         ]);
     }
 
-    public function checkout(Request $request)
+    public function checkout(Request $request, StripeGateway $stripe)
     {
         $data = $request->validate([
             'first_name' => 'required|string|max:60',
@@ -179,7 +180,7 @@ class CartController extends Controller
         $fullAddress = trim($data['address'].', '.$data['city'].(($data['postal_code'] ?? null) ? ' '.$data['postal_code'] : ''), ', ');
 
         try {
-            $order = DB::transaction(function () use ($data, $fullAddress, $cart) {
+            $order = DB::transaction(function () use ($data, $fullAddress, $cart, $stripe) {
                 // Lock every product row involved before checking stock, so two
                 // concurrent checkouts can't both read "in stock" and oversell.
                 $productIds = collect($cart['items'])->map(fn ($item) => $item['product']->id)->unique();
@@ -208,7 +209,9 @@ class CartController extends Controller
                     'customer_email' => $data['customer_email'],
                     'address' => $fullAddress,
                     'total' => round($subtotal + $shipping, 2),
-                    'status' => 'pending',
+                    // With Stripe the stock is held while the customer pays; the webhook
+                    // moves the order to `pending` (paid) or cancels it and restocks.
+                    'status' => $stripe->enabled() ? 'pending_payment' : 'pending',
                     'user_id' => auth()->id(),
                 ]);
 
@@ -232,6 +235,10 @@ class CartController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
+        if ($stripe->enabled()) {
+            return $this->startPayment($request, $order, $stripe);
+        }
+
         // The order is already committed; a mail/queue failure must not block
         // the confirmation or leave the cart uncleared (a retry would double-order).
         try {
@@ -247,6 +254,74 @@ class CartController extends Controller
         $request->session()->push('placed_order_ids', $order->id);
 
         return redirect()->route('cart.confirmation', $order)->with('status', 'Order placed.');
+    }
+
+    /**
+     * Send the customer to Stripe's hosted page. The order and its stock hold are
+     * already committed; if Stripe can't be reached they are released straight away.
+     */
+    private function startPayment(Request $request, Order $order, StripeGateway $stripe)
+    {
+        $order->load('items');
+
+        try {
+            $session = $stripe->createCheckoutSession($this->stripeSessionParams($order));
+            $order->update(['stripe_session_id' => $session->id]);
+        } catch (\Throwable $e) {
+            Log::error('Stripe Checkout Session could not be created.', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+
+            DB::transaction(function () use ($order) {
+                $locked = Order::whereKey($order->id)->lockForUpdate()->first();
+                if ($locked && $locked->status === 'pending_payment') {
+                    $locked->restockItems(auth()->id());
+                    $locked->update(['status' => 'cancelled']);
+                }
+            });
+
+            return back()->withInput()->with('error', "We couldn't start the payment. Nothing was charged; please try again.");
+        }
+
+        $request->session()->forget('cart');
+        $request->session()->push('placed_order_ids', $order->id);
+
+        return redirect()->away($session->url, 303);
+    }
+
+    /**
+     * Line items in cents. They add up to exactly the order total (items at their
+     * locked prices, plus shipping as its own line).
+     *
+     * @return array<string, mixed>
+     */
+    private function stripeSessionParams(Order $order): array
+    {
+        $lines = $order->items->map(fn ($item) => [
+            'quantity' => $item->quantity,
+            'price_data' => [
+                'currency' => 'usd',
+                'unit_amount' => (int) round($item->price * 100),
+                'product_data' => ['name' => $item->title.($item->size ? " ({$item->size})" : '')],
+            ],
+        ])->all();
+
+        $shipping = (int) round($order->total * 100) - $order->items->sum(fn ($i) => (int) round($i->price * 100) * $i->quantity);
+        if ($shipping > 0) {
+            $lines[] = [
+                'quantity' => 1,
+                'price_data' => ['currency' => 'usd', 'unit_amount' => $shipping, 'product_data' => ['name' => 'Shipping']],
+            ];
+        }
+
+        return [
+            'mode' => 'payment',
+            'line_items' => $lines,
+            'customer_email' => $order->customer_email,
+            'client_reference_id' => (string) $order->id,
+            'metadata' => ['order_id' => (string) $order->id],
+            'success_url' => $order->trackingUrl(),
+            'cancel_url' => $order->trackingUrl(),
+            'expires_at' => now()->addMinutes(StripeGateway::SESSION_MINUTES)->getTimestamp(),
+        ];
     }
 
     /**

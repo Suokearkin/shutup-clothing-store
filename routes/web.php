@@ -13,6 +13,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SearchController;
+use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', [ProductController::class, 'index'])->name('home');
@@ -27,6 +28,7 @@ Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.a
 Route::patch('/cart/{key}', [CartController::class, 'updateQuantity'])->name('cart.update');
 Route::delete('/cart/{key}', [CartController::class, 'remove'])->name('cart.remove');
 Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:5,1')->name('cart.checkout');
+Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
 Route::get('/order/{order}', [CartController::class, 'confirmation'])->name('cart.confirmation');
 
 Route::get('/shipping', [PageController::class, 'shipping'])->name('pages.shipping');

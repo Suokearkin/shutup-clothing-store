@@ -12,7 +12,7 @@
     'filterName' => 'status',
     'filterValue' => $status,
     'filterLabel' => 'Status',
-    'filterOptions' => collect(\App\Models\Order::STATUSES)->mapWithKeys(fn ($s) => [$s => ucfirst($s)])->all(),
+    'filterOptions' => collect(\App\Models\Order::STATUSES)->mapWithKeys(fn ($s) => [$s => (new \App\Models\Order(['status' => $s]))->statusLabel()])->all(),
 ])
 
 <table class="w-full text-[13px]">
@@ -32,7 +32,7 @@
                 <td class="py-3 pr-4">#{{ $order->id }}</td>
                 <td class="py-3 pr-4">{{ $order->customer_name }}</td>
                 <td class="py-3 pr-4">${{ number_format($order->total, 2) }}</td>
-                <td class="py-3 pr-4 uppercase text-[11px] tracking-[0.1em]">{{ $order->status }}</td>
+                <td class="py-3 pr-4 uppercase text-[11px] tracking-[0.1em]">{{ $order->statusLabel() }}</td>
                 <td class="py-3 pr-4">{{ $order->created_at->format('M j, Y') }}</td>
                 <td class="py-3 pr-4 text-right">
                     <a href="{{ route('admin.orders.show', $order) }}" class="text-[11px] uppercase tracking-[0.1em] hover:opacity-60">View</a>

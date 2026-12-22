@@ -14,7 +14,7 @@ class DashboardController extends Controller
     public function index(): View
     {
         $totalOrders = Order::count();
-        $totalRevenue = Order::where('status', '!=', 'cancelled')->sum('total');
+        $totalRevenue = Order::whereNotIn('status', Order::UNPAID_OR_VOID)->sum('total');
         $totalProducts = Product::count();
         $soldOutProducts = Product::where('stock', '<=', 0)->count();
         $totalSubscribers = Subscriber::count();

@@ -5,12 +5,13 @@ assignment (a learning clone of a streetwear site's layout and UX) and has since
 to an original identity, **SHUT.UP**. This README is the single source of truth for the project;
 `DEPLOYMENT.md` covers going live.
 
-Checkout is a **demo**: orders are real database records, but payment is pay-on-delivery and no
-money moves.
+Checkout is a **demo** unless Stripe is configured: orders are real database records, but no money
+moves. Set `STRIPE_SECRET` and the webhook secret to take real card payments (see
+[Payments](#payments-stripe)).
 
 ## Stack
 
-- Laravel 13, PHP 8.3+, Blade templates, vanilla JavaScript (no SPA)
+- Laravel 13, PHP 8.3+, Blade templates, vanilla JavaScript (no SPA), Stripe Checkout (optional)
 - Tailwind CSS via CDN. There is **no frontend build step**: `package.json` and Vite are
   leftover scaffolding that nothing loads.
 - SQLite locally, MySQL in production
@@ -114,7 +115,8 @@ your normal one). Failure screenshots land in `tests/Browser/screenshots`. CI ru
    **locked rows** (price, title, shipping), not the earlier cart copy.
 3. Stock is decremented, the order and its items are written, and the cart is cleared. The
    confirmation email is queued **after** the commit; a queue failure is logged and does not
-   block the confirmation page.
+   block the confirmation page. (With Stripe on, see [Payments](#payments-stripe): the order
+   starts as `pending_payment` and the email waits for the payment.)
 4. The confirmation page (`/order/{order}`) is only visible to the session that placed the
    order, to an admin, or to anyone holding the signed link (valid 90 days) in the order emails. That lets
    a guest reopen their order from another browser. Orders placed while logged in also appear in
@@ -124,7 +126,34 @@ Shipping is free from $75 and a flat $5 below that (`App\Services\CartService`).
 stored as `decimal(10,2)` and rounded to cents in code; integer cents were considered and not
 adopted for this project's size.
 
+### Payments (Stripe)
+
+Set `STRIPE_SECRET` (and `STRIPE_WEBHOOK_SECRET`, `STRIPE_KEY`) in `.env` to take real payments
+through Stripe's hosted Checkout page. With no `STRIPE_SECRET` the app keeps the demo checkout
+above (no payment), which is what local development and the tests use.
+
+With Stripe on:
+1. Checkout creates the order as `pending_payment` and **holds the stock** (same locked transaction
+   as before, per size), then creates a Stripe Checkout Session and redirects the customer to it.
+   The session lasts 35 minutes. If Stripe can't be reached, the order is cancelled and the stock
+   released at once and the customer keeps their cart.
+2. `POST /webhooks/stripe` (exempt from CSRF; the `Stripe-Signature` header is verified against
+   `STRIPE_WEBHOOK_SECRET`, and anything unsigned, stale or malformed gets a 400) handles:
+   - `checkout.session.completed` (and `async_payment_succeeded`) when paid: the order becomes
+     `pending`, `paid_at` is set and the confirmation email is queued. The paid amount must equal
+     the order total or the order is left unpaid and an error is logged.
+   - `checkout.session.expired` (and `async_payment_failed`): the order becomes `cancelled` and its
+     stock is restocked.
+   Every handler is idempotent under a row lock, so Stripe's retries and duplicate or out-of-order
+   events can't restock twice or send two emails. A payment that arrives after the order was
+   cancelled is logged (`Log::error`) so it can be refunded by hand.
+3. An admin cancelling an unpaid order also closes its Stripe page. Cancelling a **paid** order does
+   not refund it: refund in the Stripe dashboard.
+
+Unpaid (`pending_payment`) orders are not counted as revenue and can only be cancelled.
+
 ### Order statuses
+`pending_payment` → `cancelled` (Stripe only; it becomes `pending` through the webhook).
 `pending` → `shipped` → `delivered`, with `cancelled` allowed from `pending` or `shipped`.
 `delivered` and `cancelled` are final. Cancelling puts the ordered quantities back into stock,
 exactly once. Items whose product has been deleted are skipped.
@@ -169,7 +198,7 @@ and checkout 5 a minute; verification link and resend 6 a minute; register, rese
 
 ## Known limitations
 
-- No real payment provider (demo checkout only).
+- Payments: Stripe Checkout only, no refunds from inside the app, no saved cards, one currency (USD). Without `STRIPE_SECRET` checkout is a demo that takes no payment.
 - Verification is only needed for linking guest orders; nothing else is gated on it. Accounts that existed before verification was added show as unverified until they use the link (their already-linked orders stay).
 - Guest orders placed after the account's email was verified are not linked automatically.
 - No email when an order is marked delivered (confirmation, shipped and cancelled do send one).

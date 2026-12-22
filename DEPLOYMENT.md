@@ -236,3 +236,20 @@ filled-in placeholder values is sufficient to stand up a working production
    The admin panel is at `/admin`.
 5. `php artisan migrate --force`, `php artisan storage:link`, and
    `php artisan config:cache route:cache view:cache` after setting `.env`.
+6. **Stripe payments** (skip to keep the demo checkout, which takes no payment):
+   1. In the Stripe dashboard create an API key and put it in `.env` as `STRIPE_SECRET`
+      (`sk_live_...`; use `sk_test_...` while testing) and the publishable key as `STRIPE_KEY`.
+   2. Developers > Webhooks > Add endpoint: URL `https://YOUR-DOMAIN/webhooks/stripe` (HTTPS), events
+      `checkout.session.completed`, `checkout.session.expired`, `checkout.session.async_payment_succeeded`
+      and `checkout.session.async_payment_failed`. Copy the endpoint's signing secret (`whsec_...`) into
+      `.env` as `STRIPE_WEBHOOK_SECRET`. Without it the endpoint rejects every call.
+   3. `php artisan config:clear` (or re-run `config:cache`) so the new values load.
+   4. The **queue worker must be running** (item 2): the confirmation email is queued when the webhook
+      confirms payment.
+   5. Test with `sk_test_` keys and card `4242 4242 4242 4242` before going live. Locally, forward
+      events with the Stripe CLI: `stripe listen --forward-to localhost:8000/webhooks/stripe` and use
+      the `whsec_` it prints.
+   Notes: unpaid orders hold their stock for about 35 minutes, then Stripe's `expired` event cancels
+   them and restocks. Cancelling a paid order in the admin does **not** refund it; refund in Stripe.
+   If the log shows "Stripe payment received for an order that was already cancelled", that customer
+   paid after their order was released and needs a refund.

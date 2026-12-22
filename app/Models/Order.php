@@ -30,9 +30,20 @@ class Order extends Model
         'address',
         'total',
         'status',
+        'stripe_session_id',
+        'paid_at',
     ];
 
-    public const STATUSES = ['pending', 'shipped', 'delivered', 'cancelled'];
+    protected $casts = ['paid_at' => 'datetime'];
+
+    /**
+     * pending_payment: stock is held while the customer pays on Stripe.
+     * pending: placed (and, with Stripe, paid), waiting to be shipped.
+     */
+    public const STATUSES = ['pending_payment', 'pending', 'shipped', 'delivered', 'cancelled'];
+
+    /** Statuses that count as real sales (revenue). */
+    public const UNPAID_OR_VOID = ['pending_payment', 'cancelled'];
 
     /**
      * Allowed forward moves. Delivered and cancelled are final: delivered
@@ -40,6 +51,8 @@ class Order extends Model
      * restocked, so reopening it would need stock to be taken again.
      */
     public const TRANSITIONS = [
+        // Becomes `pending` only through Stripe's webhook, never by hand.
+        'pending_payment' => ['cancelled'],
         'pending' => ['shipped', 'cancelled'],
         'shipped' => ['delivered', 'cancelled'],
         'delivered' => [],
@@ -71,6 +84,25 @@ class Order extends Model
             $q->orWhereRaw("customer_name like ? escape '!'", [$like])
                 ->orWhereRaw("customer_email like ? escape '!'", [$like]);
         });
+    }
+
+    public function statusLabel(): string
+    {
+        return $this->status === 'pending_payment' ? 'Awaiting payment' : ucfirst($this->status);
+    }
+
+    /**
+     * Put every ordered unit back on its size. Call inside a transaction while
+     * holding a lock on this order, and only once (on the move to `cancelled`).
+     */
+    public function restockItems(?int $userId = null): void
+    {
+        foreach ($this->items()->whereNotNull('product_id')->get() as $item) {
+            // Lock the product first (same order as checkout), then put the units back on their size.
+            $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
+            $product?->lockSizeStocks()
+                ->changeStock($item->size, $item->quantity, StockMovement::CANCEL, $this->id, $userId);
+        }
     }
 
     public function canTransitionTo(string $status): bool
