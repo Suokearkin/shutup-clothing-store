@@ -319,9 +319,101 @@ class CartController extends Controller
             'client_reference_id' => (string) $order->id,
             'metadata' => ['order_id' => (string) $order->id],
             'success_url' => $order->trackingUrl(),
-            'cancel_url' => $order->trackingUrl(),
+            'cancel_url' => $order->cancelUrl(),
             'expires_at' => now()->addMinutes(StripeGateway::SESSION_MINUTES)->getTimestamp(),
         ];
+    }
+
+    /**
+     * The customer backed out of Stripe's payment page. An order still waiting for
+     * payment is cancelled, its stock goes back, and its items return to the cart.
+     * Reachable only from the session that placed the order or through the signed
+     * link we gave Stripe. Safe to open twice.
+     */
+    public function cancelPayment(Request $request, Order $order, StripeGateway $stripe)
+    {
+        $placedThisSession = in_array($order->id, $request->session()->get('placed_order_ids', []), true);
+        abort_unless($placedThisSession || $request->hasValidSignature(), 404);
+
+        // Close Stripe's page first, so the customer can't pay from another tab after
+        // we've released the stock. If Stripe refuses, the session may already have
+        // been paid or expired: leave the order alone and let the webhook decide.
+        $fresh = Order::findOrFail($order->id);
+        $stripeRefused = false;
+        if ($fresh->status === 'pending_payment' && $fresh->stripe_session_id && $stripe->enabled()) {
+            try {
+                $stripe->expireSession($fresh->stripe_session_id);
+            } catch (\Throwable $e) {
+                $stripeRefused = true;
+                Log::warning('Stripe session could not be expired when the customer cancelled.', [
+                    'order_id' => $order->id, 'error' => $e->getMessage(),
+                ]);
+            }
+        }
+
+        $state = DB::transaction(function () use ($order, $stripeRefused) {
+            $locked = Order::whereKey($order->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === 'pending_payment') {
+                // Stripe wouldn't close the page: don't release stock for a payment that may still land.
+                if ($stripeRefused) {
+                    return 'open';
+                }
+
+                $locked->restockItems();
+                $locked->update(['status' => 'cancelled']);
+
+                return 'cancelled';
+            }
+
+            return $locked->status === 'cancelled' && ! $locked->paid_at ? 'cancelled' : 'paid';
+        });
+
+        if ($state === 'paid') {
+            return redirect($order->trackingUrl())->with('status', 'This order has already been paid.');
+        }
+
+        if ($state === 'open') {
+            return redirect($order->trackingUrl())->with('error', "We couldn't confirm the cancellation with Stripe. If you weren't charged, the order is released automatically within a few minutes.");
+        }
+
+        $restored = $this->restoreCart($request, $order);
+
+        return redirect()->route('cart.index')->with('status', $restored
+            ? 'Payment cancelled. Nothing was charged, and your items are back in your cart.'
+            : 'Payment cancelled. Nothing was charged.');
+    }
+
+    /**
+     * Put an order's items back in the cart. Quantities are set, not added, so
+     * opening the link twice can't double them. Lines for products that no longer
+     * exist are skipped; the cart page trims anything that is out of stock.
+     */
+    private function restoreCart(Request $request, Order $order): bool
+    {
+        $items = $order->items()->whereNotNull('product_id')->get();
+        $products = Product::whereIn('id', $items->pluck('product_id'))->get()->keyBy('id');
+        $cart = $request->session()->get('cart', []);
+        $restored = false;
+
+        foreach ($items as $item) {
+            $product = $products->get($item->product_id);
+            if (! $product) {
+                continue;
+            }
+
+            $key = CartService::lineKey($product->handle, $item->size);
+            $cart[$key] = [
+                'handle' => $product->handle,
+                'size' => $item->size,
+                'quantity' => min(CartService::MAX_ITEM_QUANTITY, max($item->quantity, $cart[$key]['quantity'] ?? 0)),
+            ];
+            $restored = true;
+        }
+
+        $request->session()->put('cart', $cart);
+
+        return $restored;
     }
 
     /**

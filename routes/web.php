@@ -28,6 +28,7 @@ Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.a
 Route::patch('/cart/{key}', [CartController::class, 'updateQuantity'])->name('cart.update');
 Route::delete('/cart/{key}', [CartController::class, 'remove'])->name('cart.remove');
 Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:5,1')->name('cart.checkout');
+Route::get('/checkout/cancel/{order}', [CartController::class, 'cancelPayment'])->name('cart.cancel');
 Route::post('/webhooks/stripe', StripeWebhookController::class)->name('webhooks.stripe');
 Route::get('/order/{order}', [CartController::class, 'confirmation'])->name('cart.confirmation');
 

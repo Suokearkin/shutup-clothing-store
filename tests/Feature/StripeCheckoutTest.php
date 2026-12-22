@@ -8,6 +8,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\StockMovement;
 use App\Models\User;
+use App\Services\CartService;
 use App\Services\StripeGateway;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
@@ -143,6 +144,9 @@ class StripeCheckoutTest extends TestCase
         $this->assertSame((string) $order->id, $p['metadata']['order_id']);
         $this->assertSame($order->trackingUrl() === $p['success_url'], true);
         $this->assertStringContainsString('signature=', $p['success_url']);
+        $this->assertSame($order->cancelUrl(), $p['cancel_url']);
+        $this->assertStringContainsString('/checkout/cancel/'.$order->id, $p['cancel_url']);
+        $this->assertStringContainsString('signature=', $p['cancel_url']);
 
         $sum = collect($p['line_items'])->sum(fn ($l) => $l['price_data']['unit_amount'] * $l['quantity']);
         $this->assertSame((int) round($order->total * 100), $sum, 'Stripe is asked for exactly the order total.');
@@ -499,5 +503,145 @@ class StripeCheckoutTest extends TestCase
 
         $this->assertStringContainsString('refund', $html);
         $this->assertStringNotContainsString("won't be charged", $html);
+    }
+
+    // --- backing out of Stripe's page ----------------------------------
+
+    /** $succeeds: true = Stripe closes the page, false = it refuses, null = it must not be asked. */
+    private function expiring(?bool $succeeds = true): MockInterface
+    {
+        return $this->partialMock(StripeGateway::class, function (MockInterface $mock) use ($succeeds) {
+            if ($succeeds === null) {
+                $mock->shouldNotReceive('expireSession');
+
+                return;
+            }
+            $expect = $mock->shouldReceive('expireSession')->with('cs_test_1')->once();
+            if (! $succeeds) {
+                $expect->andThrow(new \RuntimeException('Stripe is down'));
+            }
+        });
+    }
+
+    public function test_cancelling_on_stripe_restocks_the_order_and_refills_the_cart(): void
+    {
+        $this->fakeStripe();
+        $product = $this->product(['M' => 5], 30);
+        $this->post("/cart/add/{$product->handle}", ['size' => 'M', 'quantity' => 2]);
+        $this->checkout();
+        $order = Order::firstOrFail();
+        $this->expiring();
+        $this->assertSame(3, $product->fresh()->stockFor('M'));
+        $this->assertEmpty(session('cart'));
+
+        $this->get($order->cancelUrl())
+            ->assertRedirect(route('cart.index'))
+            ->assertSessionHas('status', fn ($m) => str_contains($m, 'Payment cancelled') && str_contains($m, 'back in your cart'));
+
+        $this->assertSame('cancelled', $order->fresh()->status);
+        $this->assertSame(5, $product->fresh()->stockFor('M'));
+        $this->assertSame(1, StockMovement::where('order_id', $order->id)->where('reason', StockMovement::CANCEL)->count());
+
+        $line = session('cart')[CartService::lineKey($product->handle, 'M')];
+        $this->assertSame([$product->handle, 'M', 2], [$line['handle'], $line['size'], $line['quantity']]);
+        $this->get('/cart')->assertOk()->assertSee($product->title);
+    }
+
+    public function test_the_signed_link_works_from_another_browser_but_an_unsigned_one_does_not(): void
+    {
+        $order = $this->pendingPaymentOrder();
+        $this->expiring();
+        $this->flushSession();
+
+        $this->get("/checkout/cancel/{$order->id}")->assertNotFound();
+        $this->assertSame('pending_payment', $order->fresh()->status);
+
+        $this->get($order->cancelUrl())->assertRedirect(route('cart.index'));
+        $this->assertSame('cancelled', $order->fresh()->status);
+    }
+
+    public function test_opening_the_cancel_link_twice_restocks_once_and_does_not_double_the_cart(): void
+    {
+        $product = null;
+        $order = $this->pendingPaymentOrder(2, 'cs_test_1', $product);
+        $this->expiring();
+
+        $this->get($order->cancelUrl());
+        $this->get($order->cancelUrl())->assertRedirect(route('cart.index'));
+
+        $this->assertSame(5, $product->fresh()->stockFor('M'));
+        $this->assertSame(1, StockMovement::where('order_id', $order->id)->where('reason', StockMovement::CANCEL)->count());
+        $this->assertSame(2, collect(session('cart'))->first()['quantity']);
+    }
+
+    public function test_cancelling_adds_to_a_cart_the_customer_already_has_without_duplicating_lines(): void
+    {
+        $product = null;
+        $order = $this->pendingPaymentOrder(2, 'cs_test_1', $product);
+        $this->expiring();
+        $other = $this->product(['L' => 4], 10);
+        $this->post("/cart/add/{$other->handle}", ['size' => 'L']);
+        $this->post("/cart/add/{$product->handle}", ['size' => 'M']);
+
+        $this->get($order->cancelUrl());
+
+        $cart = session('cart');
+        $this->assertCount(2, $cart);
+        $this->assertSame(2, $cart[CartService::lineKey($product->handle, 'M')]['quantity']);
+    }
+
+    public function test_a_paid_order_is_not_cancelled_by_the_cancel_link(): void
+    {
+        $product = null;
+        $order = $this->pendingPaymentOrder(2, 'cs_test_1', $product);
+        $this->expiring(null); // never asked: the order is paid
+        $order->update(['status' => 'pending', 'paid_at' => now()]);
+
+        $this->get($order->cancelUrl())->assertRedirect()->assertSessionHas('status', 'This order has already been paid.');
+
+        $this->assertSame('pending', $order->fresh()->status);
+        $this->assertSame(3, $product->fresh()->stockFor('M'));
+        $this->assertEmpty(session('cart'));
+    }
+
+    public function test_if_stripe_will_not_close_the_page_the_order_and_its_stock_are_left_alone(): void
+    {
+        $product = null;
+        $order = $this->pendingPaymentOrder(2, 'cs_test_1', $product);
+        $this->expiring(false);
+
+        $this->get($order->cancelUrl())->assertRedirect()->assertSessionHas('error');
+
+        $this->assertSame('pending_payment', $order->fresh()->status);
+        $this->assertSame(3, $product->fresh()->stockFor('M'));
+        $this->assertEmpty(session('cart'));
+    }
+
+    public function test_cancelling_after_stripe_already_expired_the_session_still_refills_the_cart(): void
+    {
+        $product = null;
+        $order = $this->pendingPaymentOrder(2, 'cs_test_1', $product);
+        $this->expiring(null); // already cancelled by the webhook, so Stripe isn't asked again
+
+        // The expiry webhook got there first.
+        $this->deliver('checkout.session.expired', ['id' => 'cs_test_1', 'metadata' => ['order_id' => (string) $order->id]])->assertOk();
+        $this->assertSame(5, $product->fresh()->stockFor('M'));
+
+        $this->get($order->cancelUrl())->assertRedirect(route('cart.index'));
+        $this->assertSame(5, $product->fresh()->stockFor('M'));
+        $this->assertSame(2, collect(session('cart'))->first()['quantity']);
+    }
+
+    public function test_items_whose_product_was_deleted_are_skipped_when_refilling_the_cart(): void
+    {
+        $product = null;
+        $order = $this->pendingPaymentOrder(2, 'cs_test_1', $product);
+        $this->expiring();
+        $product->delete();
+
+        $this->get($order->cancelUrl())
+            ->assertRedirect(route('cart.index'))
+            ->assertSessionHas('status', 'Payment cancelled. Nothing was charged.');
+        $this->assertEmpty(session('cart'));
     }
 }

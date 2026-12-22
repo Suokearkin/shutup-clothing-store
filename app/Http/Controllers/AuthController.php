@@ -29,7 +29,8 @@ class AuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->route('account.show');
+        // Back to the page that sent them to log in (e.g. an email verification link).
+        return redirect()->intended(route('account.show'));
     }
 
     public function showRegister()

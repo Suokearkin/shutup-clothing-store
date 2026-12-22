@@ -23,6 +23,14 @@ class Order extends Model
         return URL::temporarySignedRoute('cart.confirmation', now()->addDays(self::TRACKING_LINK_DAYS), ['order' => $this->id]);
     }
 
+    /**
+     * Signed link Stripe sends the customer to when they back out of the payment page.
+     */
+    public function cancelUrl(): string
+    {
+        return URL::temporarySignedRoute('cart.cancel', now()->addDays(self::TRACKING_LINK_DAYS), ['order' => $this->id]);
+    }
+
     protected $fillable = [
         'user_id',
         'customer_name',

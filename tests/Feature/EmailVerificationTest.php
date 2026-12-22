@@ -151,4 +151,26 @@ class EmailVerificationTest extends TestCase
     {
         $this->actingAs($this->unverified())->get('/shop')->assertOk();
     }
+
+    public function test_logging_in_after_opening_a_verification_link_returns_to_that_link(): void
+    {
+        $user = $this->unverified();
+        $user->update(['password' => 'secret-pass-1']);
+        $link = $this->link($user);
+
+        $this->get($link)->assertRedirect(route('login'));
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'secret-pass-1'])->assertRedirect($link);
+
+        $this->get($link)->assertRedirect(route('account.show'));
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_a_normal_login_still_lands_on_the_account_page(): void
+    {
+        $user = $this->unverified();
+        $user->update(['password' => 'secret-pass-1']);
+
+        $this->post('/login', ['email' => $user->email, 'password' => 'secret-pass-1'])->assertRedirect(route('account.show'));
+    }
 }

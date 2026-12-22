@@ -136,6 +136,11 @@ With Stripe on:
    as before, per size), then creates a Stripe Checkout Session and redirects the customer to it.
    The session lasts 35 minutes. If Stripe can't be reached, the order is cancelled and the stock
    released at once and the customer keeps their cart.
+   If the customer backs out on Stripe's page, they return to `GET /checkout/cancel/{order}` (a
+   signed link; the placing session also works). The order is cancelled, its stock goes back, Stripe's
+   page is closed, and the items are put back in the cart (quantities are set, not added, so reopening
+   the link is harmless). If Stripe won't close the page, the order is left for the webhook to settle.
+   A paid order is never cancelled this way.
 2. `POST /webhooks/stripe` (exempt from CSRF; the `Stripe-Signature` header is verified against
    `STRIPE_WEBHOOK_SECRET`, and anything unsigned, stale or malformed gets a 400) handles:
    - `checkout.session.completed` (and `async_payment_succeeded`) when paid: the order becomes
