@@ -644,4 +644,44 @@ class StripeCheckoutTest extends TestCase
             ->assertSessionHas('status', 'Payment cancelled. Nothing was charged.');
         $this->assertEmpty(session('cart'));
     }
+
+    // --- what the customer is told -------------------------------------
+
+    public function test_the_checkout_page_describes_stripe_payment_when_stripe_is_on(): void
+    {
+        $product = $this->product();
+        $this->post("/cart/add/{$product->handle}", ['size' => 'M']);
+
+        $this->get('/cart')->assertOk()
+            ->assertSee('Pay by card on Stripe', false)
+            ->assertSee('Continue to payment')
+            ->assertDontSee('no real payment is processed')
+            ->assertDontSee('Place order');
+    }
+
+    public function test_the_checkout_page_still_says_demo_without_stripe_keys(): void
+    {
+        config(['services.stripe.secret' => null]);
+        $product = $this->product();
+        $this->post("/cart/add/{$product->handle}", ['size' => 'M']);
+
+        $this->get('/cart')->assertOk()
+            ->assertSee('no real payment is processed', false)
+            ->assertSee('Place order')
+            ->assertDontSee('Continue to payment');
+    }
+
+    public function test_the_waiting_page_refreshes_itself_until_the_payment_is_settled(): void
+    {
+        $order = $this->pendingPaymentOrder();
+
+        $this->get($order->trackingUrl())->assertOk()
+            ->assertSee('<meta http-equiv="refresh" content="10">', false);
+
+        $order->update(['status' => 'pending', 'paid_at' => now()]);
+
+        $this->get($order->trackingUrl())->assertOk()
+            ->assertSee('Payment received')
+            ->assertDontSee('http-equiv="refresh"', false);
+    }
 }

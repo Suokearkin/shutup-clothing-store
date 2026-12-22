@@ -86,6 +86,7 @@
         .cd__checkout { display: block; text-align: center; background: #111; color: #fff; padding: 14px; font-size: 11px; text-transform: uppercase; letter-spacing: .1em; border-radius: 999px; }
         .cd__checkout:hover { opacity: .85; }
     </style>
+    @stack('head')
 </head>
 <body class="bg-white text-[#111] min-h-screen flex flex-col">
 

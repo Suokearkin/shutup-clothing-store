@@ -17,7 +17,7 @@ use Illuminate\Validation\Rule;
 
 class CartController extends Controller
 {
-    public function index(Request $request)
+    public function index(Request $request, StripeGateway $stripe)
     {
         $cart = $this->cartWithProducts($request, true);
         $shipping = CartService::shippingFor($cart['total']);
@@ -30,6 +30,7 @@ class CartController extends Controller
             'items' => $cart['items'],
             'total' => $cart['total'],
             'shipping' => $shipping,
+            'payByCard' => $stripe->enabled(),
         ]);
     }
 

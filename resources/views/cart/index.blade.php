@@ -67,13 +67,17 @@
                     <section>
                         <h2 class="text-[13px] uppercase tracking-[0.1em] font-medium mb-1">Payment</h2>
                         <p class="text-[11px] text-[#8c8c8c] mb-3">All transactions are secure and encrypted.</p>
-                        <div class="border border-[#111] bg-[#f7f7f7] rounded px-4 py-3 text-[12px] font-medium">
-                            Pay on delivery (demo checkout &mdash; no real payment is processed)
+                        <div class="border border-[#111] bg-[#f7f7f7] rounded px-4 py-3 text-[12px] font-medium" id="payment-method">
+                            @if ($payByCard)
+                                Pay by card on Stripe's secure page. You'll be taken there after this step.
+                            @else
+                                Pay on delivery (demo checkout &mdash; no real payment is processed)
+                            @endif
                         </div>
                     </section>
 
                     <button type="submit" class="w-full py-4 text-[11px] uppercase tracking-[0.14em] bg-[#111] text-white hover:opacity-85 transition-opacity">
-                        Place order
+                        {{ $payByCard ? 'Continue to payment' : 'Place order' }}
                     </button>
                 </form>
             </div>

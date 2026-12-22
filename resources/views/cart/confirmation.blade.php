@@ -2,6 +2,13 @@
 
 @section('title', 'Order confirmed — SHUT.UP')
 
+@if ($order->status === 'pending_payment')
+    @push('head')
+        {{-- The payment webhook flips this order on its own; pick that up without a manual refresh. --}}
+        <meta http-equiv="refresh" content="10">
+    @endpush
+@endif
+
 @section('content')
 <div class="max-w-[600px] mx-auto px-5 pt-20 pb-20 text-center">
     @if ($order->status === 'pending_payment')
