@@ -80,7 +80,12 @@ class ProductController extends Controller
             ]);
         }
 
-        foreach ($toRemove as $image) {
+        // Only ever delete files that actually belonged to this product, so a
+        // crafted remove_images[] value can't be used to delete arbitrary
+        // files on the public disk.
+        $deletable = array_intersect($toRemove, $product->images ?? []);
+
+        foreach ($deletable as $image) {
             if (! Product::isExternalUrl($image) && Storage::disk('public')->exists($image)) {
                 Storage::disk('public')->delete($image);
             }
