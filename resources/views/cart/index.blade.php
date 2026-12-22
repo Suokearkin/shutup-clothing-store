@@ -3,7 +3,7 @@
 @section('title', 'Checkout — SHUT.UP')
 
 @section('content')
-<div class="pt-16 pb-20">
+<div class="pt-20 pb-20">
     @if (empty($items))
         <div class="max-w-[900px] mx-auto px-5">
             <h1 class="text-[13px] uppercase tracking-[0.1em] font-medium mb-6">Your cart is empty</h1>

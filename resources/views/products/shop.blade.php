@@ -3,7 +3,7 @@
 @section('title', 'Shop — SHUT.UP')
 
 @section('content')
-<div id="catalog" class="max-w-[1440px] mx-auto px-1 pt-2 pb-10" style="scroll-margin-top: 64px;">
+<div id="catalog" class="max-w-[1440px] mx-auto px-1 pt-16 pb-10" style="scroll-margin-top: 64px;">
     <h1 class="text-[20px] font-normal px-3 pt-6 pb-2">Say Less.</h1>
     <div class="h-px bg-[#eee] mx-3 mb-2"></div>
 

@@ -64,7 +64,8 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request:
 
 `tests/Browser` uses [Laravel Dusk](https://laravel.com/docs/dusk) to run the storefront JavaScript
 in real Chrome: the menu, search and cart drawers (open, Escape, focus), AJAX add-to-cart with its
-error messages, and live search. They are not part of `composer test`. You need Chrome and the
+error messages, and live search. A layout test also measures that each page's first heading
+clears the fixed 64px header. They are not part of `composer test`. You need Chrome and the
 `zip` PHP extension, and the CDN (Tailwind) must be reachable.
 
 ```sh
