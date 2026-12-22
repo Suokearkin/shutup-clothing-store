@@ -6,7 +6,9 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class RemainingFixesTest extends TestCase
@@ -352,5 +354,93 @@ class RemainingFixesTest extends TestCase
 
         $this->assertSame('S/M', Order::first()->items->first()->size);
         $this->assertSame(3, $product->fresh()->stock);
+    }
+
+    // M-5
+    private function jpeg(string $name = 'new.jpg'): UploadedFile
+    {
+        return UploadedFile::fake()->createWithContent($name, base64_decode(
+            '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=='
+        ));
+    }
+
+    public function test_new_uploads_are_deleted_when_the_product_update_throws(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $product = Product::factory()->create(['images' => ['products/old.jpg']]);
+        Storage::disk('public')->put('products/old.jpg', 'x');
+
+        Product::updating(fn () => throw new \RuntimeException('db down'));
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($admin)->put("/admin/products/{$product->handle}", [
+                'title' => $product->title, 'handle' => $product->handle, 'price' => 10,
+                'stock' => 1, 'sizes' => 'S', 'new_images' => [$this->jpeg('a.jpg'), $this->jpeg('b.jpg')],
+            ]);
+            $this->fail('Expected the update to fail.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('db down', $e->getMessage());
+        }
+
+        $this->assertSame(['products/old.jpg'], Storage::disk('public')->allFiles('products'));
+    }
+
+    public function test_new_uploads_are_deleted_when_the_update_is_refused(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $product = Product::factory()->create(['images' => ['products/old.jpg']]);
+        Storage::disk('public')->put('products/old.jpg', 'x');
+
+        // Returning false from an `updating` listener cancels the save without throwing.
+        Product::updating(fn () => false);
+
+        $this->actingAs($admin)->put("/admin/products/{$product->handle}", [
+            'title' => $product->title, 'handle' => $product->handle, 'price' => 10,
+            'stock' => 1, 'sizes' => 'S', 'remove_images' => ['products/old.jpg'],
+            'new_images' => [$this->jpeg()],
+        ])->assertSessionHas('error');
+
+        // Neither the upload nor the image marked for removal was touched on disk.
+        $this->assertSame(['products/old.jpg'], Storage::disk('public')->allFiles('products'));
+        $this->assertSame(['products/old.jpg'], $product->fresh()->images);
+    }
+
+    public function test_a_successful_update_keeps_its_new_uploads(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $product = Product::factory()->create(['images' => ['products/old.jpg']]);
+        Storage::disk('public')->put('products/old.jpg', 'x');
+
+        $this->actingAs($admin)->put("/admin/products/{$product->handle}", [
+            'title' => $product->title, 'handle' => $product->handle, 'price' => 10,
+            'stock' => 1, 'sizes' => 'S', 'new_images' => [$this->jpeg()],
+        ])->assertSessionHasNoErrors();
+
+        $this->assertCount(2, Storage::disk('public')->allFiles('products'));
+        $this->assertCount(2, $product->fresh()->images);
+    }
+
+    public function test_uploads_are_deleted_when_product_creation_fails(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+
+        Product::creating(fn () => throw new \RuntimeException('db down'));
+        $this->withoutExceptionHandling();
+
+        try {
+            $this->actingAs($admin)->post('/admin/products', [
+                'title' => 'New', 'price' => 10, 'stock' => 1, 'sizes' => 'S', 'new_images' => [$this->jpeg()],
+            ]);
+            $this->fail('Expected creation to fail.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('db down', $e->getMessage());
+        }
+
+        $this->assertSame([], Storage::disk('public')->allFiles('products'));
     }
 }

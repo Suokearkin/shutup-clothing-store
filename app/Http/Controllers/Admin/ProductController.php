@@ -40,7 +40,13 @@ class ProductController extends Controller
 
         $data['images'] = $this->storeUploadedImages($request);
 
-        Product::create($data);
+        try {
+            Product::create($data);
+        } catch (\Throwable $e) {
+            $this->deleteStoredFiles($data['images']);
+
+            throw $e;
+        }
 
         return redirect()->route('admin.products.index')->with('status', 'Product created.');
     }
@@ -86,7 +92,19 @@ class ProductController extends Controller
         // files on the public disk.
         $deletable = array_intersect($toRemove, $product->images ?? []);
 
-        $product->update($data);
+        try {
+            $saved = $product->update($data);
+        } catch (\Throwable $e) {
+            $this->deleteStoredFiles($newImages);
+
+            throw $e;
+        }
+
+        if (! $saved) {
+            $this->deleteStoredFiles($newImages);
+
+            return back()->withInput()->with('error', 'The product could not be saved.');
+        }
 
         // Delete only after the DB update succeeds, so a failure never loses images.
         foreach ($deletable as $image) {
@@ -111,6 +129,19 @@ class ProductController extends Controller
         }
 
         return redirect()->route('admin.products.index')->with('status', 'Product deleted.');
+    }
+
+    /**
+     * Remove files we just stored when the database write that was meant to
+     * reference them failed, so they aren't left orphaned on disk.
+     *
+     * @param  array<int, string>  $paths
+     */
+    private function deleteStoredFiles(array $paths): void
+    {
+        foreach ($paths as $path) {
+            Storage::disk('public')->delete($path);
+        }
     }
 
     /**
