@@ -121,7 +121,7 @@ jobs:
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
             # Put the start of the first failure on the run summary (the full log needs a login to read).
-            sed 's/\x1b\[[0-9;]*m//g' run.log | awk '/FAIL|Exception|SQLSTATE/{f=1} f' | head -40 | cut -c1-300 \
+            sed 's/\x1b\[[0-9;]*m//g' run.log | grep -m 6 -B1 -A6 -E "SQLSTATE|Exception|Error:|FAILED" | head -60 | cut -c1-300 \
               | awk 'BEGIN{ORS="%0A"} {print}' | { read -r msg; echo "::error::${msg}"; }
           fi
           exit "$rc"
@@ -160,20 +160,19 @@ jobs:
       - name: Install ChromeDriver
         run: php artisan dusk:chrome-driver --detect
 
-      - name: Start the app
-        run: |
-          touch database/dusk.sqlite
-          php artisan serve --env=dusk.local --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/up > /dev/null && break; sleep 1; done
-
+      # The server must live in the same step as the tests: a background process
+      # started in an earlier step is gone by the time Chrome connects.
       - name: Browser tests
         run: |
           set +e
+          touch database/dusk.sqlite
+          nohup php artisan serve --env=dusk.local --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/up > /dev/null && break; sleep 1; done
+          curl -sf http://127.0.0.1:8000/up > /dev/null || { echo "::error::The app server did not start: $(head -c 400 serve.log | tr '\n' ' ')"; exit 1; }
           php artisan dusk 2>&1 | tee run.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            # Put the start of the first failure on the run summary (the full log needs a login to read).
-            sed 's/\x1b\[[0-9;]*m//g' run.log | awk '/FAIL|Exception|SQLSTATE/{f=1} f' | head -40 | cut -c1-300 \
+            sed 's/\x1b\[[0-9;]*m//g' run.log | grep -m 6 -B1 -A6 -E "SQLSTATE|Exception|Error:|FAILED" | head -60 | cut -c1-300 \
               | awk 'BEGIN{ORS="%0A"} {print}' | { read -r msg; echo "::error::${msg}"; }
           fi
           exit "$rc"
