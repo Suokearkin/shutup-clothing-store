@@ -127,6 +127,7 @@ class ProductSeeder extends Seeder
                     'title' => $data['title'],
                     'price' => $data['price'],
                     'available' => true,
+                    'stock' => $data['stock'] ?? 50,
                     'sizes' => $data['sizes'],
                     'images' => $data['images'],
                     'description' => $data['description'],

@@ -16,6 +16,7 @@
             <th class="py-2 pr-4">Title</th>
             <th class="py-2 pr-4">Price</th>
             <th class="py-2 pr-4">Collection</th>
+            <th class="py-2 pr-4">Stock</th>
             <th class="py-2 pr-4">Available</th>
             <th class="py-2 pr-4"></th>
         </tr>
@@ -26,6 +27,7 @@
                 <td class="py-3 pr-4">{{ $product->title }}</td>
                 <td class="py-3 pr-4">${{ number_format($product->price, 2) }}</td>
                 <td class="py-3 pr-4">{{ $product->collection ?? '—' }}</td>
+                <td class="py-3 pr-4">{{ $product->stock }}</td>
                 <td class="py-3 pr-4">{{ $product->available ? 'Yes' : 'No' }}</td>
                 <td class="py-3 pr-4 text-right whitespace-nowrap">
                     <a href="{{ route('admin.products.edit', $product) }}" class="text-[11px] uppercase tracking-[0.1em] hover:opacity-60 mr-4">Edit</a>

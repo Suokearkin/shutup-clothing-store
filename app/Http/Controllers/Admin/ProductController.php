@@ -132,6 +132,7 @@ class ProductController extends Controller
                 Rule::unique('products', 'handle')->ignore($product?->id),
             ],
             'price' => ['required', 'numeric', 'min:0'],
+            'stock' => ['required', 'integer', 'min:0'],
             'sizes' => ['required', 'string'],
             'description' => ['nullable', 'string'],
             'collection' => ['nullable', 'string', Rule::in($this->collectionOptions())],

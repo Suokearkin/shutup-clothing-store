@@ -25,6 +25,7 @@ class ProductFactory extends Factory
             'handle' => Str::slug($title) . '-' . fake()->unique()->numberBetween(1, 999999),
             'price' => fake()->randomFloat(2, 20, 200),
             'available' => true,
+            'stock' => 50,
             'sizes' => ['S', 'M', 'L'],
             'images' => ['https://example.com/image.jpg'],
             'description' => fake()->sentence(),

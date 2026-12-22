@@ -144,28 +144,46 @@ class CartController extends Controller
         $shipping = CartService::shippingFor((float) $cart['total']);
         $fullAddress = trim($data['address'] . ', ' . $data['city'] . (($data['postal_code'] ?? null) ? ' ' . $data['postal_code'] : ''), ', ');
 
-        $order = DB::transaction(function () use ($data, $fullAddress, $cart, $shipping) {
-            $order = Order::create([
-                'customer_name' => trim($data['first_name'] . ' ' . $data['last_name']),
-                'customer_email' => $data['customer_email'],
-                'address' => $fullAddress,
-                'total' => $cart['total'] + $shipping,
-                'status' => 'pending',
-            ]);
+        try {
+            $order = DB::transaction(function () use ($data, $fullAddress, $cart, $shipping) {
+                // Lock every product row involved before checking stock, so two
+                // concurrent checkouts can't both read "in stock" and oversell.
+                $productIds = collect($cart['items'])->map(fn ($item) => $item['product']->id)->unique();
+                $lockedProducts = Product::whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id');
 
-            foreach ($cart['items'] as $item) {
-                OrderItem::create([
-                    'order_id' => $order->id,
-                    'product_id' => $item['product']->id,
-                    'title' => $item['product']->title,
-                    'size' => $item['size'],
-                    'price' => $item['product']->price,
-                    'quantity' => $item['quantity'],
+                foreach ($cart['items'] as $item) {
+                    $locked = $lockedProducts->get($item['product']->id);
+                    if (! $locked || $locked->stock < $item['quantity']) {
+                        throw new \RuntimeException("Sorry, \"{$item['product']->title}\" doesn't have enough stock left.");
+                    }
+                }
+
+                $order = Order::create([
+                    'customer_name' => trim($data['first_name'] . ' ' . $data['last_name']),
+                    'customer_email' => $data['customer_email'],
+                    'address' => $fullAddress,
+                    'total' => $cart['total'] + $shipping,
+                    'status' => 'pending',
                 ]);
-            }
 
-            return $order;
-        });
+                foreach ($cart['items'] as $item) {
+                    $lockedProducts->get($item['product']->id)->decrement('stock', $item['quantity']);
+
+                    OrderItem::create([
+                        'order_id' => $order->id,
+                        'product_id' => $item['product']->id,
+                        'title' => $item['product']->title,
+                        'size' => $item['size'],
+                        'price' => $item['product']->price,
+                        'quantity' => $item['quantity'],
+                    ]);
+                }
+
+                return $order;
+            });
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
 
         $request->session()->forget('cart');
         $request->session()->push('placed_order_ids', $order->id);

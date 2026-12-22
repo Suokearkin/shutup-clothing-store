@@ -16,6 +16,7 @@ class Product extends Model
         'handle',
         'price',
         'available',
+        'stock',
         'sizes',
         'images',
         'description',
@@ -28,6 +29,7 @@ class Product extends Model
         'images' => 'array',
         'available' => 'boolean',
         'price' => 'decimal:2',
+        'stock' => 'integer',
     ];
 
     public function getRouteKeyName(): string
