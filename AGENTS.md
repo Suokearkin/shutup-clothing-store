@@ -27,6 +27,6 @@ features, checkout flow and data model. `DEPLOYMENT.md` covers production.
 
 ## Things to know
 
-- Tests run on SQLite, which ignores `FOR UPDATE`; production uses MySQL.
+- Tests run on SQLite, which ignores `FOR UPDATE`; production uses MySQL. CI also runs the suite on MySQL (`ConcurrentCheckoutTest` is skipped on SQLite).
 - `.env.example` has `APP_ENV=local` and `APP_DEBUG=true`; production must override both.
 - Admin rights are granted only through the database (`users.is_admin`), never by registration.

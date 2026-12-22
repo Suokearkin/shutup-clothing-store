@@ -51,11 +51,14 @@ composer test      # or: php artisan test
 ```
 
 Tests run against in-memory SQLite with `QUEUE_CONNECTION=sync` and `MAIL_MAILER=array`.
-SQLite ignores row locks, so the checkout concurrency protection is not exercised for real.
+SQLite ignores row locks, so locally the checkout concurrency test (`ConcurrentCheckoutTest`) is skipped.
+CI runs the whole suite a second time against MySQL 8.0, where it starts two real PHP processes that
+check out the last item at once and asserts exactly one order succeeds. To run it yourself, point
+`DB_CONNECTION`/`DB_*` at a throwaway MySQL database (the test migrates it) and run `php artisan test`.
 Browser-side JavaScript (cart drawer, search) is only checked by asserting on page source.
 
 GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request: `pint --test`,
-`composer test` and `composer audit` on PHP 8.3. Run `./vendor/bin/pint` locally to fix style.
+`composer test` and `composer audit` on PHP 8.3, plus the MySQL job above. Run `./vendor/bin/pint` locally to fix style.
 
 ## What's in the app
 
