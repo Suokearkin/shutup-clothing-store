@@ -72,7 +72,7 @@ error messages, and live search. They are not part of `composer test`. You need 
 php artisan dusk:chrome-driver --detect                        # once: chromedriver matching your Chrome
 touch database/dusk.sqlite                                     # once: throwaway database
 php artisan serve --env=dusk.local --host=127.0.0.1 --port=8000   # in one terminal
-php artisan dusk                                               # in another (with APP_ENV=local, so it finds .env.dusk.local)
+php artisan dusk                                               # in another (your .env has APP_ENV=local, so it finds .env.dusk.local)
 ```
 
 The environment is `.env.dusk.local` (own key and SQLite file; the tests reset that database, never

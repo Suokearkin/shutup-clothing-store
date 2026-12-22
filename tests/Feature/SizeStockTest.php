@@ -183,18 +183,19 @@ class SizeStockTest extends TestCase
 
         $queries = [];
         DB::listen(function ($query) use (&$queries) {
-            $queries[] = $query->sql;
+            // SQLite quotes names with "..." and MySQL with `...`; compare without either.
+            $queries[] = str_replace(['"', '`'], '', $query->sql);
         });
         $this->checkout();
 
         // SQLite drops FOR UPDATE from the SQL, so assert the order instead:
         // the product is read before its size rows and before the stock write.
-        $productRead = collect($queries)->search(fn ($q) => str_contains($q, 'from "products"') && str_contains($q, '"id" in'));
+        $productRead = collect($queries)->search(fn ($q) => str_contains($q, 'from products') && str_contains($q, 'id in'));
         $this->assertNotFalse($productRead);
 
         $after = collect($queries)->slice($productRead + 1);
-        $sizeRead = $after->search(fn ($q) => str_contains($q, 'from "product_size_stocks"'));
-        $write = $after->search(fn ($q) => str_contains($q, 'update "product_size_stocks"'));
+        $sizeRead = $after->search(fn ($q) => str_contains($q, 'from product_size_stocks'));
+        $write = $after->search(fn ($q) => str_contains($q, 'update product_size_stocks'));
         $this->assertNotFalse($sizeRead, 'Size rows are re-read after the product row is locked.');
         $this->assertNotFalse($write);
         $this->assertLessThan($write, $sizeRead);

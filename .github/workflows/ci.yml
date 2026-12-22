@@ -163,13 +163,12 @@ jobs:
       # The server must live in the same step as the tests: a background process
       # started in an earlier step is gone by the time Chrome connects.
       - name: Browser tests
-        env:
-          # `dusk` picks .env.dusk.<APP_ENV>; the runner has no .env, so say which.
-          APP_ENV: local
         run: |
           set +e
+          # The runner has no .env: use the Dusk one directly, for the server and the tests alike.
+          cp .env.dusk.local .env
           touch database/dusk.sqlite
-          nohup php artisan serve --env=dusk.local --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
+          nohup php artisan serve --host=127.0.0.1 --port=8000 > serve.log 2>&1 &
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/up > /dev/null && break; sleep 1; done
           curl -sf http://127.0.0.1:8000/up > /dev/null || { echo "::error::The app server did not start: $(head -c 400 serve.log | tr '\n' ' ')"; exit 1; }
           php artisan dusk 2>&1 | tee run.log
