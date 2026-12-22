@@ -8,9 +8,11 @@ use App\Models\StockMovement;
 use App\Models\User;
 use App\Services\CartService;
 use Database\Seeders\ProductSeeder;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -324,6 +326,23 @@ class SizeStockTest extends TestCase
 
         $product->refresh();
         $this->assertSame([5, 2, 7], [$product->stockFor('S'), $product->stockFor('M'), $product->stock]);
+    }
+
+    public function test_an_edit_keeps_stock_sold_while_the_form_was_being_saved(): void
+    {
+        $product = $this->product(['S' => 5, 'M' => 2]);
+
+        // A sale lands after the request has started but before the edit takes its lock.
+        Event::listen(TransactionBeginning::class, function () use ($product) {
+            DB::table('product_size_stocks')->where('product_id', $product->id)->where('size', 'S')->update(['stock' => 3]);
+        });
+
+        $this->actingAs($this->admin())->put("/admin/products/{$product->handle}", $this->payload([
+            'title' => $product->title, 'handle' => $product->handle, 'sizes' => 'S, M',
+        ]))->assertSessionHasNoErrors();
+
+        $product->refresh();
+        $this->assertSame([3, 2, 5], [$product->stockFor('S'), $product->stockFor('M'), $product->stock]);
     }
 
     public function test_bad_size_quantities_are_rejected(): void

@@ -107,9 +107,6 @@ class ProductController extends Controller
 
         $data['images'] = array_merge($remaining, $newImages);
 
-        $sizeStocks = $this->resolveSizeStocks($data, $product);
-        unset($data['size_stocks']);
-
         // Only ever delete files that actually belonged to this product, so a
         // crafted remove_images[] value can't be used to delete arbitrary
         // files on the public disk.
@@ -118,10 +115,16 @@ class ProductController extends Controller
         $oldHandle = $product->handle;
 
         try {
-            $saved = DB::transaction(function () use ($product, $data, $oldHandle, $sizeStocks) {
+            $saved = DB::transaction(function () use ($product, $data, $oldHandle) {
                 // Lock the product row first, like checkout does, so an admin edit
                 // can't interleave with an order being placed.
-                Product::whereKey($product->id)->lockForUpdate()->first();
+                $locked = Product::whereKey($product->id)->lockForUpdate()->firstOrFail();
+
+                // Sizes left without a quantity keep their stock. Read it only now,
+                // under the lock: a value read earlier could miss a sale made since
+                // and put those units back on the shelf.
+                $sizeStocks = $this->resolveSizeStocks($data, $locked->lockSizeStocks());
+                unset($data['size_stocks']);
 
                 if (! $product->update($data)) {
                     return false;
