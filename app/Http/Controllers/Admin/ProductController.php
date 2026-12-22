@@ -70,15 +70,16 @@ class ProductController extends Controller
             ->values()
             ->all();
 
-        $newImages = $this->storeUploadedImages($request);
-
-        $data['images'] = array_merge($remaining, $newImages);
-
-        if (empty($data['images'])) {
+        // Validate before storing anything, so a failure leaves no orphaned files.
+        if (empty($remaining) && ! $request->hasFile('new_images')) {
             throw ValidationException::withMessages([
                 'new_images' => 'A product must have at least one image.',
             ]);
         }
+
+        $newImages = $this->storeUploadedImages($request);
+
+        $data['images'] = array_merge($remaining, $newImages);
 
         // Only ever delete files that actually belonged to this product, so a
         // crafted remove_images[] value can't be used to delete arbitrary
@@ -98,13 +99,15 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        foreach ($product->images ?? [] as $image) {
+        $images = $product->images ?? [];
+
+        $product->delete();
+
+        foreach ($images as $image) {
             if (! Product::isExternalUrl($image) && Storage::disk('public')->exists($image)) {
                 Storage::disk('public')->delete($image);
             }
         }
-
-        $product->delete();
 
         return redirect()->route('admin.products.index')->with('status', 'Product deleted.');
     }

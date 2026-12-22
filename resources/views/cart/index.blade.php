@@ -85,8 +85,8 @@
                             <li class="flex items-center gap-3">
                                 <div class="relative shrink-0">
                                     <div class="w-14 aspect-[4/5] bg-[#e9e9e9] overflow-hidden rounded">
-                                        @if (! empty($item['product']->images))
-                                            <img src="{{ $item['product']->images[0] }}" alt="" class="w-full h-full object-cover">
+                                        @if (! empty($item['product']->resolved_images))
+                                            <img src="{{ $item['product']->resolved_images[0] }}" alt="" class="w-full h-full object-cover">
                                         @endif
                                     </div>
                                     <span class="absolute -top-2 -right-2 w-5 h-5 rounded-full bg-[#8c8c8c] text-white text-[10px] flex items-center justify-center">{{ $item['quantity'] }}</span>

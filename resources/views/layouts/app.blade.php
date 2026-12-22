@@ -253,20 +253,41 @@
                 drawer.classList.remove('is-open');
                 toggle.setAttribute('aria-expanded', 'false');
             }
+            function el(tag, className, text) {
+                var node = document.createElement(tag);
+                if (className) { node.className = className; }
+                if (text !== undefined) { node.textContent = text; }
+                return node;
+            }
+            function safeUrl(u) {
+                try {
+                    var parsed = new URL(u, window.location.origin);
+                    return (parsed.protocol === 'http:' || parsed.protocol === 'https:') ? parsed.href : '';
+                } catch (e) { return ''; }
+            }
             function render(products) {
+                results.textContent = '';
                 if (!products.length) {
-                    results.innerHTML = input.value.trim()
-                        ? '<p class="text-[12px] text-[#8c8c8c] py-4">No results for &ldquo;' + input.value.replace(/</g, '') + '&rdquo;</p>'
-                        : '';
+                    if (input.value.trim()) {
+                        results.appendChild(el('p', 'text-[12px] text-[#8c8c8c] py-4', 'No results for \u201c' + input.value.trim() + '\u201d'));
+                    }
                     return;
                 }
-                results.innerHTML = products.map(function (p) {
-                    return '<a href="' + p.url + '" class="search-drawer__result-item">' +
-                        (p.image ? '<img src="' + p.image + '" class="search-drawer__result-img">' : '<div class="search-drawer__result-img"></div>') +
-                        '<span class="search-drawer__result-title">' + p.title + '</span>' +
-                        '<span class="search-drawer__result-price">$' + p.price + '</span>' +
-                        '</a>';
-                }).join('');
+                products.forEach(function (p) {
+                    var a = el('a', 'search-drawer__result-item');
+                    a.href = safeUrl(p.url) || '#';
+                    var imgSrc = p.image ? safeUrl(p.image) : '';
+                    if (imgSrc) {
+                        var img = el('img', 'search-drawer__result-img');
+                        img.src = imgSrc;
+                        a.appendChild(img);
+                    } else {
+                        a.appendChild(el('div', 'search-drawer__result-img'));
+                    }
+                    a.appendChild(el('span', 'search-drawer__result-title', p.title));
+                    a.appendChild(el('span', 'search-drawer__result-price', '$' + p.price));
+                    results.appendChild(a);
+                });
             }
 
             toggle.addEventListener('click', open);

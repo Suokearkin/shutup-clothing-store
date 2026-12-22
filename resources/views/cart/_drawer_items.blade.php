@@ -8,8 +8,8 @@
         @foreach ($items as $item)
             <li class="cd__item" data-cd-key="{{ $item['key'] }}">
                 <a class="cd__img" href="{{ route('products.show', $item['product']) }}">
-                    @if (! empty($item['product']->images))
-                        <img src="{{ $item['product']->images[0] }}" alt="{{ $item['product']->title }}">
+                    @if (! empty($item['product']->resolved_images))
+                        <img src="{{ $item['product']->resolved_images[0] }}" alt="{{ $item['product']->title }}">
                     @endif
                 </a>
                 <div class="cd__info">
@@ -33,10 +33,11 @@
         @endforeach
     </ul>
     @php
-        $freeShippingAt = 75;
+        $freeShippingAt = \App\Services\CartService::FREE_SHIPPING_THRESHOLD;
         $pct = min(100, ($total / $freeShippingAt) * 100);
         $remaining = max(0, $freeShippingAt - $total);
     @endphp
+    @if ($total > 0)
     <div class="cd__ship">
         <p class="cd__ship-text">
             @if ($remaining > 0)
@@ -47,4 +48,5 @@
         </p>
         <div class="cd__bar"><span style="width: {{ $pct }}%"></span></div>
     </div>
+    @endif
 @endif

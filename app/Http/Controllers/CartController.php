@@ -18,8 +18,12 @@ class CartController extends Controller
 {
     public function index(Request $request)
     {
-        $cart = $this->cartWithProducts($request);
+        $cart = $this->cartWithProducts($request, true);
         $shipping = CartService::shippingFor($cart['total']);
+
+        if ($cart['notices']) {
+            session()->now('error', implode(' ', $cart['notices']));
+        }
 
         return view('cart.index', [
             'items' => $cart['items'],
@@ -44,16 +48,14 @@ class CartController extends Controller
         }
 
         $size = $data['size'] ?? null;
-        $quantity = $data['quantity'] ?? 1;
+        $quantity = min($data['quantity'] ?? 1, $product->stock);
+        $maxQuantity = min(CartService::MAX_ITEM_QUANTITY, $product->stock);
 
         $cart = $request->session()->get('cart', []);
         $key = $product->handle . '|' . ($size ?? '');
 
         if (isset($cart[$key])) {
-            $cart[$key]['quantity'] = min(
-                CartService::MAX_ITEM_QUANTITY,
-                $cart[$key]['quantity'] + $quantity
-            );
+            $cart[$key]['quantity'] = min($maxQuantity, $cart[$key]['quantity'] + $quantity);
         } else {
             $cart[$key] = [
                 'handle' => $product->handle,
@@ -83,7 +85,10 @@ class CartController extends Controller
             if ($data['quantity'] <= 0) {
                 unset($cart[$key]);
             } else {
-                $cart[$key]['quantity'] = $data['quantity'];
+                $product = Product::where('handle', $cart[$key]['handle'])->first();
+                $cart[$key]['quantity'] = $product
+                    ? min($data['quantity'], max(1, $product->stock))
+                    : $data['quantity'];
             }
             $request->session()->put('cart', $cart);
         }
@@ -137,7 +142,11 @@ class CartController extends Controller
             'phone' => 'nullable|string|max:40',
         ]);
 
-        $cart = $this->cartWithProducts($request);
+        $cart = $this->cartWithProducts($request, true);
+
+        if ($cart['notices']) {
+            return back()->withInput()->with('error', implode(' ', $cart['notices']) . ' Please review your cart.');
+        }
 
         if (empty($cart['items'])) {
             return back()->with('error', 'Your cart is empty.');
@@ -212,9 +221,13 @@ class CartController extends Controller
     }
 
     /**
-     * Resolve the session cart into real products, dropping any stale/unavailable entries.
+     * Resolve the session cart into real products, dropping unavailable lines
+     * and clamping quantities to stock. With $sync, the cleaned cart is saved
+     * back to the session and a notice is returned for each change.
+     *
+     * @return array{items: array, total: float|int, notices: array<int, string>}
      */
-    private function cartWithProducts(Request $request): array
+    private function cartWithProducts(Request $request, bool $sync = false): array
     {
         $cart = $request->session()->get('cart', []);
         $handles = collect($cart)->pluck('handle')->unique();
@@ -222,23 +235,40 @@ class CartController extends Controller
 
         $items = [];
         $total = 0;
+        $notices = [];
+        $cleaned = [];
 
         foreach ($cart as $key => $entry) {
             $product = $products->get($entry['handle']);
             if (! $product || ! $product->isPurchasable()) {
+                $name = $product?->title ?? 'An item';
+                $notices[] = "{$name} is no longer available and was removed from your cart.";
                 continue;
             }
-            $lineTotal = $product->price * $entry['quantity'];
+
+            $quantity = min($entry['quantity'], $product->stock, CartService::MAX_ITEM_QUANTITY);
+            if ($quantity < $entry['quantity']) {
+                $notices[] = "Only {$product->stock} of {$product->title} left; your quantity was reduced.";
+            }
+
+            $entry['quantity'] = $quantity;
+            $cleaned[$key] = $entry;
+
+            $lineTotal = $product->price * $quantity;
             $total += $lineTotal;
             $items[$key] = [
                 'key' => $key,
                 'product' => $product,
                 'size' => $entry['size'],
-                'quantity' => $entry['quantity'],
+                'quantity' => $quantity,
                 'lineTotal' => $lineTotal,
             ];
         }
 
-        return ['items' => $items, 'total' => $total];
+        if ($sync && $notices) {
+            $request->session()->put('cart', $cleaned);
+        }
+
+        return ['items' => $items, 'total' => $total, 'notices' => $sync ? $notices : []];
     }
 }

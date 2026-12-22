@@ -16,12 +16,8 @@ class NewsletterController extends Controller
 
         $email = strtolower($data['email']);
 
-        if (Subscriber::where('email', $email)->exists()) {
-            return back()->with('status', 'You are already subscribed.');
-        }
+        $subscriber = Subscriber::firstOrCreate(['email' => $email], ['source' => 'footer']);
 
-        Subscriber::create(['email' => $email, 'source' => 'footer']);
-
-        return back()->with('status', 'Subscribed successfully.');
+        return back()->with('status', $subscriber->wasRecentlyCreated ? 'Subscribed successfully.' : 'You are already subscribed.');
     }
 }
