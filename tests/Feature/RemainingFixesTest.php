@@ -236,4 +236,25 @@ class RemainingFixesTest extends TestCase
         // 3 x 19.99 = 59.97, below the free-shipping threshold, so +5.00 shipping.
         $this->assertEquals(64.97, Order::first()->total);
     }
+
+    // E-1
+    public function test_login_with_an_array_email_is_a_validation_error_not_a_500(): void
+    {
+        $this->post('/login', ['email' => ['x'], 'password' => 'p'])
+            ->assertStatus(302)
+            ->assertSessionHasErrors('email');
+
+        $this->postJson('/login', ['email' => ['x'], 'password' => 'p'])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors('email');
+    }
+
+    public function test_array_emails_still_count_toward_the_throttle_without_crashing(): void
+    {
+        for ($i = 0; $i < 5; $i++) {
+            $this->post('/login', ['email' => ['x'], 'password' => 'p'])->assertStatus(302);
+        }
+
+        $this->post('/login', ['email' => ['x'], 'password' => 'p'])->assertStatus(429);
+    }
 }
