@@ -35,7 +35,7 @@ class CartController extends Controller
             'quantity' => 'nullable|integer|min:1|max:20',
         ]);
 
-        if (! $product->available) {
+        if (! $product->isPurchasable()) {
             if ($request->wantsJson()) {
                 return $this->drawerResponse($request);
             }
@@ -225,7 +225,7 @@ class CartController extends Controller
 
         foreach ($cart as $key => $entry) {
             $product = $products->get($entry['handle']);
-            if (! $product || ! $product->available) {
+            if (! $product || ! $product->isPurchasable()) {
                 continue;
             }
             $lineTotal = $product->price * $entry['quantity'];

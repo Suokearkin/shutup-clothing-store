@@ -16,7 +16,7 @@ class DashboardController extends Controller
         $totalOrders = Order::count();
         $totalRevenue = Order::sum('total');
         $totalProducts = Product::count();
-        $soldOutProducts = Product::where('available', false)->count();
+        $soldOutProducts = Product::where('stock', '<=', 0)->count();
         $totalSubscribers = Subscriber::count();
         $unreadMessages = ContactMessage::whereNull('read_at')->count();
 

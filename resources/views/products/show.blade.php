@@ -72,9 +72,9 @@
         @endif
 
         <button type="submit"
-            @if (! $product->available) disabled @endif
+            @if (! $product->isPurchasable()) disabled @endif
             class="flex-1 min-w-0 rounded-full px-6 py-3 text-[11px] uppercase tracking-[0.1em] border border-[#111] bg-white hover:bg-[#111] hover:text-white transition-colors disabled:opacity-40 whitespace-nowrap">
-            @if ($product->available) Add to cart &middot; ${{ number_format($product->price, 2) }} @else Sold out @endif
+            @if ($product->isPurchasable()) Add to cart &middot; ${{ number_format($product->price, 2) }} @else Sold out @endif
         </button>
     </div>
 </div>

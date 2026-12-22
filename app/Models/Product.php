@@ -66,4 +66,20 @@ class Product extends Model
     {
         return Str::startsWith($value, ['http://', 'https://']);
     }
+
+    /**
+     * Out of stock, regardless of the "available" (shown in storefront) flag.
+     */
+    public function isSoldOut(): bool
+    {
+        return $this->stock <= 0;
+    }
+
+    /**
+     * Shown in the storefront AND has stock to sell.
+     */
+    public function isPurchasable(): bool
+    {
+        return $this->available && ! $this->isSoldOut();
+    }
 }
