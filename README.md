@@ -64,7 +64,7 @@ Browser-side JavaScript (cart drawer, search) is only checked by asserting on pa
   capped at 20 and at available stock. Lines for products that sold out, were hidden, or lost
   the chosen size are dropped with a notice, and checkout stops until the customer reviews the
   cart.
-- Live search drawer (`/search/suggest`), newsletter signup, contact form, static pages
+- Live search drawer (`/search/suggest`), newsletter signup with a signed, non-expiring unsubscribe link (GET asks to confirm, POST removes the subscriber; also usable for one-click unsubscribe), contact form, static pages
   (shipping, terms).
 - Accounts: register, login, logout, forgot/reset password by emailed link, and an account page with order history and a change-password form.
 
@@ -138,7 +138,7 @@ and checkout 5 a minute; register, reset-password, contact and newsletter 10 a m
 - Guest orders are not linked to an account registered later with the same email.
 - No email when an order is marked delivered (confirmation, shipped and cancelled do send one).
 - Stock is a single number per product, not per size.
-- Newsletter has no unsubscribe flow.
+- No newsletter is sent by the app yet. When one is, put `$subscriber->unsubscribeUrl()` in its footer (the link flow exists).
 - Admin lists have no search or filtering.
 
 ## Deployment

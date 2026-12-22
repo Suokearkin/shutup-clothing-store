@@ -12,6 +12,10 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // One-click unsubscribe (RFC 8058) is POSTed by mail clients with no CSRF
+        // token; the signed URL is what authorises it.
+        $middleware->validateCsrfTokens(except: ['newsletter/unsubscribe/*']);
+
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureUserIsAdmin::class,
         ]);
