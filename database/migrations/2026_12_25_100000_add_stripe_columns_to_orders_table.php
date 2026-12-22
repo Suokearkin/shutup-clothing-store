@@ -17,6 +17,11 @@ return new class extends Migration
 
     public function down(): void
     {
+        // The index goes first: SQLite can't drop a column that is still indexed.
+        Schema::table('orders', function (Blueprint $table) {
+            $table->dropUnique(['stripe_session_id']);
+        });
+
         Schema::table('orders', function (Blueprint $table) {
             $table->dropColumn(['stripe_session_id', 'paid_at']);
         });
