@@ -1,9 +1,8 @@
 # SHUT.UP
 
-A Laravel clothing-store storefront with an admin panel. It started as a university
-assignment (a learning clone of a streetwear site's layout and UX) and has since been rebranded
-to an original identity, **SHUT.UP**. This README is the single source of truth for the project;
-`DEPLOYMENT.md` covers going live.
+A streetwear e-commerce storefront with an admin panel, built for a university web
+development assignment, with its own original brand identity, **SHUT.UP**. This README
+is the single source of truth for the project; `DEPLOYMENT.md` covers going live.
 
 Checkout is a **demo** unless Stripe is configured: orders are real database records, but no money
 moves. Set `STRIPE_SECRET` and the webhook secret to take real card payments (see
