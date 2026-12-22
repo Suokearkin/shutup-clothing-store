@@ -20,21 +20,21 @@ Route::get('/cart/drawer', [CartController::class, 'drawer'])->name('cart.drawer
 Route::post('/cart/add/{product}', [CartController::class, 'add'])->name('cart.add');
 Route::patch('/cart/{key}', [CartController::class, 'updateQuantity'])->name('cart.update');
 Route::delete('/cart/{key}', [CartController::class, 'remove'])->name('cart.remove');
-Route::post('/checkout', [CartController::class, 'checkout'])->name('cart.checkout');
+Route::post('/checkout', [CartController::class, 'checkout'])->middleware('throttle:5,1')->name('cart.checkout');
 Route::get('/order/{order}', [CartController::class, 'confirmation'])->name('cart.confirmation');
 
 Route::get('/shipping', [PageController::class, 'shipping'])->name('pages.shipping');
 Route::get('/terms', [PageController::class, 'terms'])->name('pages.terms');
 Route::get('/contact', [PageController::class, 'contact'])->name('pages.contact');
-Route::post('/contact', [ContactController::class, 'store'])->name('contact.store');
+Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:10,1')->name('contact.store');
 
-Route::post('/newsletter', [NewsletterController::class, 'store'])->name('newsletter.store');
+Route::post('/newsletter', [NewsletterController::class, 'store'])->middleware('throttle:10,1')->name('newsletter.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthController::class, 'login'])->name('login.attempt');
+    Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:10,1')->name('login.attempt');
     Route::get('/register', [AuthController::class, 'showRegister'])->name('register');
-    Route::post('/register', [AuthController::class, 'register'])->name('register.attempt');
+    Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:10,1')->name('register.attempt');
 });
 
 Route::middleware('auth')->group(function () {

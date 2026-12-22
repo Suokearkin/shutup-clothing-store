@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Services\CartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -15,7 +17,7 @@ class CartController extends Controller
     public function index(Request $request)
     {
         $cart = $this->cartWithProducts($request);
-        $shipping = $cart['total'] > 0 && $cart['total'] < 75 ? 5 : 0;
+        $shipping = CartService::shippingFor($cart['total']);
 
         return view('cart.index', [
             'items' => $cart['items'],
@@ -46,7 +48,10 @@ class CartController extends Controller
         $key = $product->handle . '|' . ($size ?? '');
 
         if (isset($cart[$key])) {
-            $cart[$key]['quantity'] += $quantity;
+            $cart[$key]['quantity'] = min(
+                CartService::MAX_ITEM_QUANTITY,
+                $cart[$key]['quantity'] + $quantity
+            );
         } else {
             $cart[$key] = [
                 'handle' => $product->handle,
@@ -136,35 +141,50 @@ class CartController extends Controller
             return back()->with('error', 'Your cart is empty.');
         }
 
-        $shipping = $cart['total'] >= 75 ? 0 : 5;
-        $fullAddress = trim($data['address'] . ', ' . $data['city'] . ($data['postal_code'] ? ' ' . $data['postal_code'] : ''), ', ');
+        $shipping = CartService::shippingFor((float) $cart['total']);
+        $fullAddress = trim($data['address'] . ', ' . $data['city'] . (($data['postal_code'] ?? null) ? ' ' . $data['postal_code'] : ''), ', ');
 
-        $order = Order::create([
-            'customer_name' => trim($data['first_name'] . ' ' . $data['last_name']),
-            'customer_email' => $data['customer_email'],
-            'address' => $fullAddress,
-            'total' => $cart['total'] + $shipping,
-            'status' => 'pending',
-        ]);
-
-        foreach ($cart['items'] as $item) {
-            OrderItem::create([
-                'order_id' => $order->id,
-                'product_id' => $item['product']->id,
-                'title' => $item['product']->title,
-                'size' => $item['size'],
-                'price' => $item['product']->price,
-                'quantity' => $item['quantity'],
+        $order = DB::transaction(function () use ($data, $fullAddress, $cart, $shipping) {
+            $order = Order::create([
+                'customer_name' => trim($data['first_name'] . ' ' . $data['last_name']),
+                'customer_email' => $data['customer_email'],
+                'address' => $fullAddress,
+                'total' => $cart['total'] + $shipping,
+                'status' => 'pending',
             ]);
-        }
+
+            foreach ($cart['items'] as $item) {
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $item['product']->id,
+                    'title' => $item['product']->title,
+                    'size' => $item['size'],
+                    'price' => $item['product']->price,
+                    'quantity' => $item['quantity'],
+                ]);
+            }
+
+            return $order;
+        });
 
         $request->session()->forget('cart');
+        $request->session()->push('placed_order_ids', $order->id);
 
         return redirect()->route('cart.confirmation', $order)->with('status', 'Order placed.');
     }
 
-    public function confirmation(Order $order)
+    /**
+     * Only the session that placed this order (or an admin) may view its
+     * confirmation page — orders have no account/login requirement, so the
+     * session is the only thing tying a visitor to "their" order.
+     */
+    public function confirmation(Request $request, Order $order)
     {
+        $placedThisSession = in_array($order->id, $request->session()->get('placed_order_ids', []), true);
+        $isAdmin = $request->user() && $request->user()->is_admin;
+
+        abort_unless($placedThisSession || $isAdmin, 404);
+
         return view('cart.confirmation', compact('order'));
     }
 
