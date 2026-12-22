@@ -86,13 +86,14 @@ class ProductController extends Controller
         // files on the public disk.
         $deletable = array_intersect($toRemove, $product->images ?? []);
 
+        $product->update($data);
+
+        // Delete only after the DB update succeeds, so a failure never loses images.
         foreach ($deletable as $image) {
             if (! Product::isExternalUrl($image) && Storage::disk('public')->exists($image)) {
                 Storage::disk('public')->delete($image);
             }
         }
-
-        $product->update($data);
 
         return redirect()->route('admin.products.index')->with('status', 'Product updated.');
     }

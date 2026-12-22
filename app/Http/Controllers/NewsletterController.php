@@ -16,7 +16,7 @@ class NewsletterController extends Controller
 
         $email = strtolower($data['email']);
 
-        $subscriber = Subscriber::firstOrCreate(['email' => $email], ['source' => 'footer']);
+        $subscriber = Subscriber::createOrFirst(['email' => $email], ['source' => 'footer']);
 
         return back()->with('status', $subscriber->wasRecentlyCreated ? 'Subscribed successfully.' : 'You are already subscribed.');
     }

@@ -177,4 +177,51 @@ class AuditFixesTest extends TestCase
         $this->assertGreaterThan(0, Product::count());
         $this->assertSame(0, Product::where('stock', '<=', 0)->count());
     }
+
+    public function test_newsletter_insert_that_loses_the_race_falls_back_to_the_existing_row(): void
+    {
+        // The row already exists, as if a concurrent request committed it first.
+        // createOrFirst must try the insert first (no check-then-insert window),
+        // catch the unique violation, and return the existing row without a 500.
+        Subscriber::create(['email' => 'race@example.com', 'source' => 'footer']);
+
+        $queries = [];
+        \Illuminate\Support\Facades\DB::beforeExecuting(function ($sql) use (&$queries) {
+            if (str_contains($sql, 'subscribers')) {
+                $queries[] = strtolower($sql);
+            }
+        });
+
+        $this->post('/newsletter', ['email' => 'Race@Example.com'])
+            ->assertRedirect()
+            ->assertSessionHas('status', 'You are already subscribed.');
+
+        $this->assertStringStartsWith('insert into', $queries[0]);
+        $this->assertSame(1, Subscriber::where('email', 'race@example.com')->count());
+    }
+
+    public function test_update_keeps_old_image_files_when_the_database_update_fails(): void
+    {
+        Storage::fake('public');
+        $admin = User::factory()->create(['is_admin' => true]);
+        $product = Product::factory()->create(['images' => ['products/keep.jpg', 'products/drop.jpg']]);
+        Storage::disk('public')->put('products/keep.jpg', 'x');
+        Storage::disk('public')->put('products/drop.jpg', 'x');
+
+        Product::updating(fn () => throw new \RuntimeException('db down'));
+
+        $this->withoutExceptionHandling();
+        try {
+            $this->actingAs($admin)->put("/admin/products/{$product->handle}", [
+                'title' => $product->title, 'handle' => $product->handle, 'price' => 10,
+                'stock' => 1, 'sizes' => 'S', 'remove_images' => ['products/drop.jpg'],
+            ]);
+            $this->fail('Expected the update to fail.');
+        } catch (\RuntimeException $e) {
+            $this->assertSame('db down', $e->getMessage());
+        }
+
+        Storage::disk('public')->assertExists('products/drop.jpg');
+        Storage::disk('public')->assertExists('products/keep.jpg');
+    }
 }
