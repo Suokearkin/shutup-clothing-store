@@ -281,4 +281,76 @@ class RemainingFixesTest extends TestCase
         $this->assertStringContainsString('if (searchController !== controller) { return; }', $html);
         $this->assertStringContainsString("err.name === 'AbortError'", $html);
     }
+
+    // M-1
+    public function test_sizes_with_a_slash_can_be_added_updated_and_removed(): void
+    {
+        $product = Product::factory()->create(['sizes' => ['S/M', 'L'], 'stock' => 10]);
+        $key = \App\Services\CartService::lineKey($product->handle, 'S/M');
+
+        $this->post("/cart/add/{$product->handle}", ['size' => 'S/M', 'quantity' => 1])->assertSessionHasNoErrors();
+        $this->assertSame(1, session('cart')[$key]['quantity']);
+        $this->assertDoesNotMatchRegularExpression('#[/|]#', $key);
+
+        $this->patch("/cart/{$key}", ['quantity' => 3])->assertRedirect();
+        $this->assertSame(3, session('cart')[$key]['quantity']);
+
+        // The drawer JSON path uses the same key in its URLs.
+        $this->patchJson("/cart/{$key}", ['quantity' => 2])->assertOk()->assertJsonPath('count', 2);
+
+        $this->delete("/cart/{$key}")->assertRedirect();
+        $this->assertArrayNotHasKey($key, session('cart'));
+    }
+
+    public function test_cart_page_remove_form_posts_to_a_url_safe_key_for_slash_sizes(): void
+    {
+        $product = Product::factory()->create(['sizes' => ['S/M']]);
+        $key = \App\Services\CartService::lineKey($product->handle, 'S/M');
+
+        $this->post("/cart/add/{$product->handle}", ['size' => 'S/M']);
+
+        $this->get('/cart')->assertOk()->assertSee(route('cart.remove', $key), false);
+    }
+
+    public function test_each_size_gets_its_own_cart_line(): void
+    {
+        $product = Product::factory()->create(['sizes' => ['S/M', 'L'], 'stock' => 10]);
+
+        $this->post("/cart/add/{$product->handle}", ['size' => 'S/M']);
+        $this->post("/cart/add/{$product->handle}", ['size' => 'L']);
+        $this->post("/cart/add/{$product->handle}", ['size' => 'S/M']);
+
+        $cart = session('cart');
+        $this->assertCount(2, $cart);
+        $this->assertSame(2, $cart[\App\Services\CartService::lineKey($product->handle, 'S/M')]['quantity']);
+        $this->assertSame(1, $cart[\App\Services\CartService::lineKey($product->handle, 'L')]['quantity']);
+    }
+
+    public function test_a_legacy_handle_size_cart_line_is_merged_on_the_next_add(): void
+    {
+        $product = Product::factory()->create(['sizes' => ['M'], 'stock' => 10]);
+        $legacy = "{$product->handle}|M";
+
+        $this->withSession(['cart' => [
+            $legacy => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 2],
+        ]])->post("/cart/add/{$product->handle}", ['size' => 'M', 'quantity' => 1]);
+
+        $cart = session('cart');
+        $this->assertCount(1, $cart);
+        $this->assertSame(3, $cart[\App\Services\CartService::lineKey($product->handle, 'M')]['quantity']);
+    }
+
+    public function test_checkout_works_with_hashed_slash_size_lines(): void
+    {
+        Mail::fake();
+        $product = Product::factory()->create(['sizes' => ['S/M'], 'stock' => 5, 'price' => 20]);
+
+        $this->post("/cart/add/{$product->handle}", ['size' => 'S/M', 'quantity' => 2]);
+        $this->post('/checkout', [
+            'first_name' => 'A', 'last_name' => 'B', 'customer_email' => 'a@b.com', 'address' => '1', 'city' => 'X',
+        ]);
+
+        $this->assertSame('S/M', Order::first()->items->first()->size);
+        $this->assertSame(3, $product->fresh()->stock);
+    }
 }

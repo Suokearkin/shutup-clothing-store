@@ -20,6 +20,15 @@ class CartService
     public const MAX_ITEM_QUANTITY = 20;
 
     /**
+     * URL-safe identifier for a cart line. Sizes are free text (e.g. "S/M"), so
+     * the raw "handle|size" can't be used in a /cart/{key} path; a hash can.
+     */
+    public static function lineKey(string $handle, ?string $size): string
+    {
+        return md5($handle.'|'.($size ?? ''));
+    }
+
+    /**
      * Shipping cost for a given cart subtotal: free at/above the threshold,
      * a flat rate below it, and free for an empty cart (subtotal 0).
      */

@@ -79,11 +79,13 @@ class AuditFixesTest extends TestCase
     {
         $product = Product::factory()->create(['stock' => 3]);
 
+        $key = \App\Services\CartService::lineKey($product->handle, 'M');
+
         $this->post("/cart/add/{$product->handle}", ['size' => 'M', 'quantity' => 10]);
-        $this->assertSame(3, session('cart')["{$product->handle}|M"]['quantity']);
+        $this->assertSame(3, session('cart')[$key]['quantity']);
 
         $this->post("/cart/add/{$product->handle}", ['size' => 'M', 'quantity' => 5]);
-        $this->assertSame(3, session('cart')["{$product->handle}|M"]['quantity']);
+        $this->assertSame(3, session('cart')[$key]['quantity']);
     }
 
     public function test_update_quantity_caps_at_stock(): void
@@ -249,7 +251,7 @@ class AuditFixesTest extends TestCase
         $product = Product::factory()->create(['sizes' => []]);
 
         $this->post("/cart/add/{$product->handle}", ['quantity' => 1])->assertSessionHasNoErrors();
-        $this->assertSame(1, session('cart')["{$product->handle}|"]['quantity']);
+        $this->assertSame(1, session('cart')[\App\Services\CartService::lineKey($product->handle, null)]['quantity']);
     }
 
     public function test_admin_duplicate_handle_slug_is_a_validation_error_not_a_500(): void

@@ -21,14 +21,14 @@ class CartCheckoutTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $key = $product->handle . '|M';
+        $key = \App\Services\CartService::lineKey($product->handle, 'M');
         $this->assertSame(2, session('cart')[$key]['quantity']);
     }
 
     public function test_adding_to_an_existing_line_caps_the_quantity_at_twenty(): void
     {
         $product = Product::factory()->create(['price' => 50]);
-        $key = $product->handle . '|M';
+        $key = \App\Services\CartService::lineKey($product->handle, 'M');
 
         $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 15],

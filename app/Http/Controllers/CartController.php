@@ -58,7 +58,14 @@ class CartController extends Controller
         $maxQuantity = min(CartService::MAX_ITEM_QUANTITY, $product->stock);
 
         $cart = $request->session()->get('cart', []);
-        $key = $product->handle . '|' . ($size ?? '');
+        $key = CartService::lineKey($product->handle, $size);
+
+        // Carts saved before hashed keys used "handle|size"; fold those lines in.
+        $legacyKey = $product->handle . '|' . ($size ?? '');
+        if (! isset($cart[$key]) && isset($cart[$legacyKey])) {
+            $cart[$key] = $cart[$legacyKey];
+            unset($cart[$legacyKey]);
+        }
 
         if (isset($cart[$key])) {
             $cart[$key]['quantity'] = min($maxQuantity, $cart[$key]['quantity'] + $quantity);
