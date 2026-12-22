@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Support\Like;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
@@ -72,6 +74,50 @@ class Product extends Model
     public function getRouteKeyName(): string
     {
         return 'handle';
+    }
+
+    public function handleRedirects(): HasMany
+    {
+        return $this->hasMany(ProductHandleRedirect::class);
+    }
+
+    /**
+     * Route binding by handle, falling back to a former handle so links and
+     * forms that still use an old address keep working after a rename.
+     */
+    public function resolveRouteBinding($value, $field = null)
+    {
+        $product = parent::resolveRouteBinding($value, $field);
+
+        if ($product === null && ($field === null || $field === 'handle')) {
+            $product = ProductHandleRedirect::where('handle', $value)->first()?->product;
+        }
+
+        return $product;
+    }
+
+    /**
+     * Products for a list of handles (current or former), keyed by the handle asked for.
+     *
+     * @param  iterable<int, string>  $handles
+     * @return Collection<string, Product>
+     */
+    public static function byHandles(iterable $handles): Collection
+    {
+        $handles = collect($handles)->unique()->values();
+        $found = static::whereIn('handle', $handles)->get()->keyBy('handle');
+
+        $missing = $handles->reject(fn ($handle) => $found->has($handle));
+        if ($missing->isNotEmpty()) {
+            ProductHandleRedirect::with('product')->whereIn('handle', $missing)->get()
+                ->each(function (ProductHandleRedirect $redirect) use ($found) {
+                    if ($redirect->product) {
+                        $found->put($redirect->handle, $redirect->product);
+                    }
+                });
+        }
+
+        return $found;
     }
 
     /**

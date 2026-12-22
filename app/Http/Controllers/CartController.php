@@ -98,7 +98,7 @@ class CartController extends Controller
             if ($data['quantity'] <= 0) {
                 unset($cart[$key]);
             } else {
-                $product = Product::where('handle', $cart[$key]['handle'])->first();
+                $product = Product::byHandles([$cart[$key]['handle']])->first();
                 $cart[$key]['quantity'] = $product
                     ? min($data['quantity'], max(1, $product->stock))
                     : $data['quantity'];
@@ -261,7 +261,7 @@ class CartController extends Controller
     {
         $cart = $request->session()->get('cart', []);
         $handles = collect($cart)->pluck('handle')->unique();
-        $products = Product::whereIn('handle', $handles)->get()->keyBy('handle');
+        $products = Product::byHandles($handles);
 
         $items = [];
         $total = 0;

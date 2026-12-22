@@ -17,6 +17,9 @@
     <div class="mb-4">
         <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Handle (slug, leave blank to auto-generate from title)</label>
         <input type="text" name="handle" value="{{ old('handle', $product->handle) }}" class="w-full border border-[#ddd] px-3 py-2 text-[13px]">
+        @if ($product->exists)
+            <p class="text-[11px] text-[#8c8c8c] mt-1">If you change the handle, the old address keeps working: it redirects to the new one automatically.</p>
+        @endif
     </div>
 
     <div class="mb-4">

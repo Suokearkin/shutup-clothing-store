@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Admin\Concerns\ReadsListFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
+use App\Models\ProductHandleRedirect;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -103,8 +105,18 @@ class ProductController extends Controller
         // files on the public disk.
         $deletable = array_intersect($toRemove, $product->images ?? []);
 
+        $oldHandle = $product->handle;
+
         try {
-            $saved = $product->update($data);
+            $saved = DB::transaction(function () use ($product, $data, $oldHandle) {
+                if (! $product->update($data)) {
+                    return false;
+                }
+
+                $this->syncHandleRedirects($product, $oldHandle);
+
+                return true;
+            });
         } catch (\Throwable $e) {
             $this->deleteStoredFiles($newImages);
 
@@ -140,6 +152,24 @@ class ProductController extends Controller
         }
 
         return redirect()->route('admin.products.index')->with('status', 'Product deleted.');
+    }
+
+    /**
+     * After a rename, keep the old handle pointing at the product. If the
+     * product takes one of its own old handles back, that redirect is retired.
+     */
+    private function syncHandleRedirects(Product $product, string $oldHandle): void
+    {
+        if ($product->handle === $oldHandle) {
+            return;
+        }
+
+        $product->handleRedirects()->where('handle', $product->handle)->delete();
+
+        ProductHandleRedirect::updateOrCreate(
+            ['handle' => $oldHandle],
+            ['product_id' => $product->id]
+        );
     }
 
     /**
@@ -181,6 +211,16 @@ class ProductController extends Controller
                 'string',
                 'max:255',
                 Rule::unique('products', 'handle')->ignore($product?->id),
+                // Another product's old address is still in use as a redirect.
+                function (string $attribute, mixed $value, \Closure $fail) use ($product) {
+                    $taken = ProductHandleRedirect::where('handle', $value)
+                        ->when($product, fn ($q) => $q->where('product_id', '!=', $product->id))
+                        ->exists();
+
+                    if ($taken) {
+                        $fail('That handle is the old address of another product and still redirects to it.');
+                    }
+                },
             ],
             'price' => ['required', 'numeric', 'min:0'],
             'stock' => ['required', 'integer', 'min:0'],

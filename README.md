@@ -108,6 +108,7 @@ commits; a queue failure is logged and never fails the admin's update.
 |---|---|
 | `users` | Standard auth user plus `is_admin`. |
 | `products` | `handle` (unique, used in URLs), `price`, `stock`, `available` (shown in storefront), `sizes` and `images` (JSON), `collection`, `sort_order`. Image entries are either external URLs or paths on the `public` disk. |
+| `product_handle_redirects` | Former handles of renamed products (`handle` unique, `product_id` cascades on delete). `/products/{old}` answers 301 to the current URL; carts and admin URLs holding an old handle keep working; other products can't take an active old handle. |
 | `orders` | Customer name, email, address, `total`, `status`, nullable `user_id`. |
 | `order_items` | Snapshot of title, size, price and quantity; `product_id` is nullable and becomes `NULL` if the product is deleted, so history survives. |
 | `contact_messages` | Contact form submissions, with `read_at`. |
