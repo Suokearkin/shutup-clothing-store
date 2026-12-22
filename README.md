@@ -64,6 +64,7 @@ Browser-side JavaScript (cart drawer, search) is only checked by asserting on pa
   capped at 20 and at available stock. Lines for products that sold out, were hidden, or lost
   the chosen size are dropped with a notice, and checkout stops until the customer reviews the
   cart.
+- The menu, search and cart drawers are modal dialogs: labelled, closed with Escape, focus kept inside while open and returned to the trigger on close, page behind made `inert`.
 - Live search drawer (`/search/suggest`), newsletter signup with a signed, non-expiring unsubscribe link (GET asks to confirm, POST removes the subscriber; also usable for one-click unsubscribe), contact form, static pages
   (shipping, terms).
 - Accounts: register, login, logout, forgot/reset password by emailed link, and an account page with order history and a change-password form.

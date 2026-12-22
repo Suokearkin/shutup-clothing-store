@@ -93,21 +93,21 @@
 
     <header class="site-header {{ $isHome ? 'is-transparent' : 'is-solid' }}" id="site-header">
         <div class="min-w-[90px] flex items-center relative">
-            <button type="button" id="menu-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-controls="menu-drawer">Menu</button>
+            <button type="button" id="menu-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-haspopup="dialog" aria-controls="menu-drawer">Menu</button>
         </div>
         <a href="{{ route('home') }}" class="absolute left-1/2 -translate-x-1/2" aria-label="SHUT.UP — home">
             <img src="{{ asset('images/shutup-logo.png') }}" alt="" class="logo-fly" style="height: 38px; width: 99px; object-fit: contain; transition: opacity 0.2s ease, transform 0.2s ease;">
         </a>
         <div class="min-w-[90px] flex items-center gap-5 justify-end">
-            <button type="button" id="search-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-controls="search-drawer">Search</button>
+            <button type="button" id="search-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-haspopup="dialog" aria-controls="search-drawer">Search</button>
             <a href="{{ auth()->check() ? route('account.show') : route('login') }}" class="hidden sm:inline text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity">Account</a>
-            <a href="{{ route('cart.index') }}" id="cart-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-controls="cart-drawer">Bag</a>
+            <a href="{{ route('cart.index') }}" id="cart-toggle" class="text-[11px] font-medium uppercase tracking-[0.18em] hover:opacity-60 transition-opacity" aria-expanded="false" aria-haspopup="dialog" aria-controls="cart-drawer">Bag</a>
         </div>
     </header>
 
     <div id="menu-drawer" class="sidebar-drawer">
         <div class="sidebar-drawer__overlay" id="menu-overlay"></div>
-        <div class="sidebar-drawer__panel">
+        <div class="sidebar-drawer__panel" role="dialog" aria-modal="true" aria-label="Menu">
             <button type="button" id="menu-close" class="sidebar-drawer__close" aria-label="Close menu">
                 <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2" y1="2" x2="16" y2="16"></line><line x1="16" y1="2" x2="2" y2="16"></line></svg>
             </button>
@@ -132,7 +132,7 @@
 
     <div id="search-drawer" class="search-drawer">
         <div class="search-drawer__overlay" id="search-overlay"></div>
-        <div class="search-drawer__panel">
+        <div class="search-drawer__panel" role="dialog" aria-modal="true" aria-label="Search">
             <div class="search-drawer__input-wrap">
                 <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="9" cy="9" r="6"></circle><line x1="14" y1="14" x2="18" y2="18"></line></svg>
                 <input type="search" id="search-input" class="search-drawer__input" placeholder="Search" autocomplete="off">
@@ -146,9 +146,9 @@
 
     <div id="cart-drawer" class="cart-drawer">
         <div class="cart-drawer__overlay" id="cart-overlay"></div>
-        <aside class="cart-drawer__panel">
+        <aside class="cart-drawer__panel" role="dialog" aria-modal="true" aria-labelledby="cart-drawer-title">
             <header class="cart-drawer__head">
-                <h2>Your cart <span id="cart-drawer-count">(0)</span></h2>
+                <h2 id="cart-drawer-title">Your cart <span id="cart-drawer-count">(0)</span></h2>
                 <button type="button" id="cart-close" class="cart-drawer__close" aria-label="Close cart">
                     <svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.3"><line x1="2" y1="2" x2="16" y2="16"></line><line x1="16" y1="2" x2="2" y2="16"></line></svg>
                 </button>
@@ -226,6 +226,97 @@
             toggle.addEventListener('click', open);
             close.addEventListener('click', hide);
             overlay.addEventListener('click', hide);
+        })();
+    </script>
+
+    <script>
+        // Shared dialog behaviour for the menu, search and cart drawers: Escape
+        // closes, Tab stays inside, the page behind is inert, and focus returns
+        // to whatever opened the drawer. It reacts to the drawers' `is-open`
+        // class, so each drawer's own open/close code stays as it is.
+        (function () {
+            var drawers = [
+                { id: 'menu-drawer', close: 'menu-close', toggle: 'menu-toggle', focus: 'menu-close' },
+                { id: 'search-drawer', close: 'search-close', toggle: 'search-toggle', focus: 'search-input' },
+                { id: 'cart-drawer', close: 'cart-close', toggle: 'cart-toggle', focus: 'cart-close' }
+            ].map(function (d) {
+                return {
+                    el: document.getElementById(d.id),
+                    closeBtn: document.getElementById(d.close),
+                    toggleEl: document.getElementById(d.toggle),
+                    focusEl: document.getElementById(d.focus),
+                    wasOpen: false,
+                    returnTo: null
+                };
+            }).filter(function (d) { return d.el; });
+
+            var FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+            function isOpen(d) { return d.el.classList.contains('is-open'); }
+            function openDrawer() {
+                for (var i = drawers.length - 1; i >= 0; i--) { if (isOpen(drawers[i])) { return drawers[i]; } }
+                return null;
+            }
+            function setBackgroundInert(inert) {
+                document.querySelectorAll('header.site-header, main, body > footer').forEach(function (node) {
+                    if (inert) { node.setAttribute('inert', ''); } else { node.removeAttribute('inert'); }
+                });
+            }
+            function focusables(d) {
+                var panel = d.el.querySelector('[role="dialog"]') || d.el;
+                return Array.prototype.filter.call(panel.querySelectorAll(FOCUSABLE), function (node) {
+                    return node.getClientRects().length > 0;
+                });
+            }
+
+            function sync() {
+                drawers.forEach(function (d) {
+                    var now = isOpen(d);
+                    if (now === d.wasOpen) { return; }
+                    d.wasOpen = now;
+                    if (now) {
+                        var active = document.activeElement;
+                        d.returnTo = (active && active !== document.body) ? active : d.toggleEl;
+                        setBackgroundInert(true);
+                        (d.focusEl || focusables(d)[0] || d.closeBtn).focus();
+                    } else {
+                        if (!openDrawer()) { setBackgroundInert(false); }
+                        var target = (d.returnTo && document.contains(d.returnTo)) ? d.returnTo : d.toggleEl;
+                        if (target) { target.focus(); }
+                        d.returnTo = null;
+                    }
+                });
+            }
+
+            var observer = new MutationObserver(sync);
+            drawers.forEach(function (d) {
+                observer.observe(d.el, { attributes: true, attributeFilter: ['class'] });
+            });
+
+            document.addEventListener('keydown', function (e) {
+                var d = openDrawer();
+                if (!d) { return; }
+
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    d.closeBtn.click();
+                    return;
+                }
+
+                if (e.key !== 'Tab') { return; }
+                var items = focusables(d);
+                if (!items.length) { e.preventDefault(); return; }
+                var first = items[0];
+                var last = items[items.length - 1];
+                var inside = items.indexOf(document.activeElement) !== -1;
+                if (e.shiftKey && (document.activeElement === first || !inside)) {
+                    e.preventDefault();
+                    last.focus();
+                } else if (!e.shiftKey && (document.activeElement === last || !inside)) {
+                    e.preventDefault();
+                    first.focus();
+                }
+            });
         })();
     </script>
 
@@ -366,10 +457,12 @@
 
             function openDrawer() {
                 drawer.classList.add('is-open');
+                if (toggle) { toggle.setAttribute('aria-expanded', 'true'); }
                 request('{{ route('cart.drawer') }}');
             }
             function hideDrawer() {
                 drawer.classList.remove('is-open');
+                if (toggle) { toggle.setAttribute('aria-expanded', 'false'); }
             }
 
             if (toggle) {
@@ -405,6 +498,7 @@
                 e.preventDefault();
                 var form = e.target;
                 drawer.classList.add('is-open');
+                if (toggle) { toggle.setAttribute('aria-expanded', 'true'); }
                 request(form.action, {
                     method: 'POST',
                     body: new FormData(form),
