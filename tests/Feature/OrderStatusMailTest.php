@@ -42,8 +42,7 @@ class OrderStatusMailTest extends TestCase
 
         $this->setStatus($order, 'shipped')->assertSessionHas('status');
 
-        Mail::assertQueued(OrderStatusUpdatedMail::class, fn (OrderStatusUpdatedMail $mail) =>
-            $mail->hasTo('jane@example.com') && $mail->order->is($order) && $mail->status === 'shipped');
+        Mail::assertQueued(OrderStatusUpdatedMail::class, fn (OrderStatusUpdatedMail $mail) => $mail->hasTo('jane@example.com') && $mail->order->is($order) && $mail->status === 'shipped');
         Mail::assertQueuedCount(1);
     }
 
@@ -54,8 +53,7 @@ class OrderStatusMailTest extends TestCase
 
         $this->setStatus($order, 'cancelled')->assertSessionHas('status');
 
-        Mail::assertQueued(OrderStatusUpdatedMail::class, fn (OrderStatusUpdatedMail $mail) =>
-            $mail->hasTo('jane@example.com') && $mail->status === 'cancelled');
+        Mail::assertQueued(OrderStatusUpdatedMail::class, fn (OrderStatusUpdatedMail $mail) => $mail->hasTo('jane@example.com') && $mail->status === 'cancelled');
         Mail::assertQueuedCount(1);
     }
 

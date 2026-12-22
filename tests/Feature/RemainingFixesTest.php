@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\User;
+use App\Services\CartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -288,7 +289,7 @@ class RemainingFixesTest extends TestCase
     public function test_sizes_with_a_slash_can_be_added_updated_and_removed(): void
     {
         $product = Product::factory()->create(['sizes' => ['S/M', 'L'], 'stock' => 10]);
-        $key = \App\Services\CartService::lineKey($product->handle, 'S/M');
+        $key = CartService::lineKey($product->handle, 'S/M');
 
         $this->post("/cart/add/{$product->handle}", ['size' => 'S/M', 'quantity' => 1])->assertSessionHasNoErrors();
         $this->assertSame(1, session('cart')[$key]['quantity']);
@@ -307,7 +308,7 @@ class RemainingFixesTest extends TestCase
     public function test_cart_page_remove_form_posts_to_a_url_safe_key_for_slash_sizes(): void
     {
         $product = Product::factory()->create(['sizes' => ['S/M']]);
-        $key = \App\Services\CartService::lineKey($product->handle, 'S/M');
+        $key = CartService::lineKey($product->handle, 'S/M');
 
         $this->post("/cart/add/{$product->handle}", ['size' => 'S/M']);
 
@@ -324,8 +325,8 @@ class RemainingFixesTest extends TestCase
 
         $cart = session('cart');
         $this->assertCount(2, $cart);
-        $this->assertSame(2, $cart[\App\Services\CartService::lineKey($product->handle, 'S/M')]['quantity']);
-        $this->assertSame(1, $cart[\App\Services\CartService::lineKey($product->handle, 'L')]['quantity']);
+        $this->assertSame(2, $cart[CartService::lineKey($product->handle, 'S/M')]['quantity']);
+        $this->assertSame(1, $cart[CartService::lineKey($product->handle, 'L')]['quantity']);
     }
 
     public function test_a_legacy_handle_size_cart_line_is_merged_on_the_next_add(): void
@@ -339,7 +340,7 @@ class RemainingFixesTest extends TestCase
 
         $cart = session('cart');
         $this->assertCount(1, $cart);
-        $this->assertSame(3, $cart[\App\Services\CartService::lineKey($product->handle, 'M')]['quantity']);
+        $this->assertSame(3, $cart[CartService::lineKey($product->handle, 'M')]['quantity']);
     }
 
     public function test_checkout_works_with_hashed_slash_size_lines(): void

@@ -36,7 +36,7 @@ class ProductController extends Controller
 
     public function create(): View
     {
-        $product = new Product();
+        $product = new Product;
         $collections = $this->collectionOptions();
 
         return view('admin.products.create', compact('product', 'collections'));

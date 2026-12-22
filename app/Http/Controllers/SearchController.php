@@ -16,7 +16,7 @@ class SearchController extends Controller
         }
 
         // Escape LIKE wildcards so a literal % or _ in the query matches itself.
-        $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%';
+        $like = '%'.str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q).'%';
 
         $products = Product::storefront()
             ->where(function ($query) use ($like) {

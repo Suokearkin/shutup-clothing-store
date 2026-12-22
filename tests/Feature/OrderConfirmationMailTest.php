@@ -18,7 +18,7 @@ class OrderConfirmationMailTest extends TestCase
         Mail::fake();
 
         $product = Product::factory()->create(['price' => 50, 'sizes' => ['M']]);
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],
@@ -43,7 +43,7 @@ class OrderConfirmationMailTest extends TestCase
         Mail::fake();
 
         $product = Product::factory()->create(['price' => 50, 'stock' => 1, 'sizes' => ['M']]);
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 5],

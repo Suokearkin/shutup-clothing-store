@@ -54,6 +54,9 @@ Tests run against in-memory SQLite with `QUEUE_CONNECTION=sync` and `MAIL_MAILER
 SQLite ignores row locks, so the checkout concurrency protection is not exercised for real.
 Browser-side JavaScript (cart drawer, search) is only checked by asserting on page source.
 
+GitHub Actions (`.github/workflows/ci.yml`) runs on every push and pull request: `pint --test`,
+`composer test` and `composer audit` on PHP 8.3. Run `./vendor/bin/pint` locally to fix style.
+
 ## What's in the app
 
 ### Storefront

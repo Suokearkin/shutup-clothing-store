@@ -7,12 +7,10 @@ use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
 use App\Services\CartService;
-use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 class CartController extends Controller
@@ -61,7 +59,7 @@ class CartController extends Controller
         $key = CartService::lineKey($product->handle, $size);
 
         // Carts saved before hashed keys used "handle|size"; fold those lines in.
-        $legacyKey = $product->handle . '|' . ($size ?? '');
+        $legacyKey = $product->handle.'|'.($size ?? '');
         if (! isset($cart[$key]) && isset($cart[$legacyKey])) {
             $cart[$key] = $cart[$legacyKey];
             unset($cart[$legacyKey]);
@@ -158,14 +156,14 @@ class CartController extends Controller
         $cart = $this->cartWithProducts($request, true);
 
         if ($cart['notices']) {
-            return back()->withInput()->with('error', implode(' ', $cart['notices']) . ' Please review your cart.');
+            return back()->withInput()->with('error', implode(' ', $cart['notices']).' Please review your cart.');
         }
 
         if (empty($cart['items'])) {
             return back()->with('error', 'Your cart is empty.');
         }
 
-        $fullAddress = trim($data['address'] . ', ' . $data['city'] . (($data['postal_code'] ?? null) ? ' ' . $data['postal_code'] : ''), ', ');
+        $fullAddress = trim($data['address'].', '.$data['city'].(($data['postal_code'] ?? null) ? ' '.$data['postal_code'] : ''), ', ');
 
         try {
             $order = DB::transaction(function () use ($data, $fullAddress, $cart) {
@@ -190,7 +188,7 @@ class CartController extends Controller
                 $shipping = CartService::shippingFor($subtotal);
 
                 $order = Order::create([
-                    'customer_name' => trim($data['first_name'] . ' ' . $data['last_name']),
+                    'customer_name' => trim($data['first_name'].' '.$data['last_name']),
                     'customer_email' => $data['customer_email'],
                     'address' => $fullAddress,
                     'total' => round($subtotal + $shipping, 2),
@@ -273,11 +271,13 @@ class CartController extends Controller
             if (! $product || ! $product->isPurchasable()) {
                 $name = $product?->title ?? 'An item';
                 $notices[] = "{$name} is no longer available and was removed from your cart.";
+
                 continue;
             }
 
             if (! empty($product->sizes) && ! in_array($entry['size'] ?? null, $product->sizes, true)) {
                 $notices[] = "The selected size of {$product->title} is no longer available, so it was removed from your cart.";
+
                 continue;
             }
 

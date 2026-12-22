@@ -16,7 +16,7 @@ class OrderHistoryTest extends TestCase
     {
         $user = User::factory()->create();
         $product = Product::factory()->create(['price' => 50, 'sizes' => ['M']]);
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $this->actingAs($user)->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],
@@ -36,7 +36,7 @@ class OrderHistoryTest extends TestCase
     public function test_a_guest_can_still_check_out_without_an_account(): void
     {
         $product = Product::factory()->create(['price' => 50, 'sizes' => ['M']]);
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $response = $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],

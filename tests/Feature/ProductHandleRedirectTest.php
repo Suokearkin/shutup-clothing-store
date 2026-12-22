@@ -7,6 +7,7 @@ use App\Models\ProductHandleRedirect;
 use App\Models\User;
 use App\Services\CartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
@@ -130,7 +131,7 @@ class ProductHandleRedirectTest extends TestCase
         $this->actingAs(User::factory()->create(['is_admin' => true]))
             ->post('/admin/products', [
                 'title' => 'Fresh', 'handle' => 'old-tee', 'price' => 5, 'stock' => 1, 'sizes' => 'S',
-                'new_images' => [\Illuminate\Http\UploadedFile::fake()->createWithContent('a.jpg', base64_decode(
+                'new_images' => [UploadedFile::fake()->createWithContent('a.jpg', base64_decode(
                     '/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wAALCAABAAEBAREA/8QAFAABAAAAAAAAAAAAAAAAAAAACv/EABQQAQAAAAAAAAAAAAAAAAAAAAD/2gAIAQEAAD8AKp//2Q=='
                 ))],
             ])->assertSessionHasNoErrors();

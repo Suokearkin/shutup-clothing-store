@@ -2,16 +2,19 @@
 
 namespace Tests\Feature;
 
+use App\Mail\OrderConfirmationMail;
+use App\Models\Order;
 use App\Models\Product;
 use App\Models\Subscriber;
 use App\Models\User;
 use App\Services\CartService;
+use Database\Seeders\ProductSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
-use App\Mail\OrderConfirmationMail;
-use App\Models\Order;
 use Tests\TestCase;
 
 class AuditFixesTest extends TestCase
@@ -79,7 +82,7 @@ class AuditFixesTest extends TestCase
     {
         $product = Product::factory()->create(['stock' => 3]);
 
-        $key = \App\Services\CartService::lineKey($product->handle, 'M');
+        $key = CartService::lineKey($product->handle, 'M');
 
         $this->post("/cart/add/{$product->handle}", ['size' => 'M', 'quantity' => 10]);
         $this->assertSame(3, session('cart')[$key]['quantity']);
@@ -177,7 +180,7 @@ class AuditFixesTest extends TestCase
 
     public function test_seeded_products_are_in_stock(): void
     {
-        $this->seed(\Database\Seeders\ProductSeeder::class);
+        $this->seed(ProductSeeder::class);
 
         $this->assertGreaterThan(0, Product::count());
         $this->assertSame(0, Product::where('stock', '<=', 0)->count());
@@ -191,7 +194,7 @@ class AuditFixesTest extends TestCase
         Subscriber::create(['email' => 'race@example.com', 'source' => 'footer']);
 
         $queries = [];
-        \Illuminate\Support\Facades\DB::beforeExecuting(function ($sql) use (&$queries) {
+        DB::beforeExecuting(function ($sql) use (&$queries) {
             if (str_contains($sql, 'subscribers')) {
                 $queries[] = strtolower($sql);
             }
@@ -251,7 +254,7 @@ class AuditFixesTest extends TestCase
         $product = Product::factory()->create(['sizes' => []]);
 
         $this->post("/cart/add/{$product->handle}", ['quantity' => 1])->assertSessionHasNoErrors();
-        $this->assertSame(1, session('cart')[\App\Services\CartService::lineKey($product->handle, null)]['quantity']);
+        $this->assertSame(1, session('cart')[CartService::lineKey($product->handle, null)]['quantity']);
     }
 
     public function test_admin_duplicate_handle_slug_is_a_validation_error_not_a_500(): void
@@ -296,7 +299,7 @@ class AuditFixesTest extends TestCase
     {
         $product = Product::factory()->create(['price' => 20, 'stock' => 5, 'sizes' => ['M']]);
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('queue down'));
-        \Illuminate\Support\Facades\Log::shouldReceive('error')->once();
+        Log::shouldReceive('error')->once();
 
         $response = $this->withSession($this->cartWith($product, 1))->post('/checkout', $this->checkoutPayload());
 
@@ -314,9 +317,9 @@ class AuditFixesTest extends TestCase
         // The cart is priced first (outside the checkout transaction). Then, as the
         // rows are re-read under lock inside the transaction, the DB "has" a new
         // price: simulate that by changing the price on those locked rows.
-        $baseline = \Illuminate\Support\Facades\DB::transactionLevel();
+        $baseline = DB::transactionLevel();
         Product::retrieved(function (Product $p) use ($baseline) {
-            if (\Illuminate\Support\Facades\DB::transactionLevel() > $baseline) {
+            if (DB::transactionLevel() > $baseline) {
                 $p->price = 150;
             }
         });

@@ -22,7 +22,7 @@ class ProductFactory extends Factory
 
         return [
             'title' => $title,
-            'handle' => Str::slug($title) . '-' . fake()->unique()->numberBetween(1, 999999),
+            'handle' => Str::slug($title).'-'.fake()->unique()->numberBetween(1, 999999),
             'price' => fake()->randomFloat(2, 20, 200),
             'available' => true,
             'stock' => 50,

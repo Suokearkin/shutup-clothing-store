@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Order;
 use App\Models\Product;
+use App\Services\CartService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -21,14 +22,14 @@ class CartCheckoutTest extends TestCase
         ]);
 
         $response->assertRedirect();
-        $key = \App\Services\CartService::lineKey($product->handle, 'M');
+        $key = CartService::lineKey($product->handle, 'M');
         $this->assertSame(2, session('cart')[$key]['quantity']);
     }
 
     public function test_adding_to_an_existing_line_caps_the_quantity_at_twenty(): void
     {
         $product = Product::factory()->create(['price' => 50]);
-        $key = \App\Services\CartService::lineKey($product->handle, 'M');
+        $key = CartService::lineKey($product->handle, 'M');
 
         $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 15],
@@ -54,11 +55,11 @@ class CartCheckoutTest extends TestCase
     public function test_update_quantity_changes_the_cart_line(): void
     {
         $product = Product::factory()->create(['price' => 50]);
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $response = $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],
-        ]])->patch('/cart/' . $key, ['quantity' => 4]);
+        ]])->patch('/cart/'.$key, ['quantity' => 4]);
 
         $response->assertRedirect();
         $this->assertSame(4, session('cart')[$key]['quantity']);
@@ -67,11 +68,11 @@ class CartCheckoutTest extends TestCase
     public function test_update_quantity_to_zero_removes_the_line(): void
     {
         $product = Product::factory()->create();
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],
-        ]])->patch('/cart/' . $key, ['quantity' => 0]);
+        ]])->patch('/cart/'.$key, ['quantity' => 0]);
 
         $this->assertArrayNotHasKey($key, session('cart'));
     }
@@ -79,11 +80,11 @@ class CartCheckoutTest extends TestCase
     public function test_remove_deletes_the_cart_line(): void
     {
         $product = Product::factory()->create();
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],
-        ]])->delete('/cart/' . $key);
+        ]])->delete('/cart/'.$key);
 
         $this->assertArrayNotHasKey($key, session('cart'));
     }
@@ -91,7 +92,7 @@ class CartCheckoutTest extends TestCase
     public function test_checkout_creates_an_order_with_its_items_and_clears_the_cart(): void
     {
         $product = Product::factory()->create(['price' => 100, 'sizes' => ['M']]);
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $response = $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],
@@ -130,7 +131,7 @@ class CartCheckoutTest extends TestCase
     public function test_the_session_that_placed_an_order_can_view_its_confirmation(): void
     {
         $product = Product::factory()->create(['price' => 100, 'sizes' => ['M']]);
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],
@@ -152,7 +153,7 @@ class CartCheckoutTest extends TestCase
     public function test_a_different_session_cannot_view_someone_elses_order_confirmation(): void
     {
         $product = Product::factory()->create(['price' => 100, 'sizes' => ['M']]);
-        $key = $product->handle . '|M';
+        $key = $product->handle.'|M';
 
         $this->withSession(['cart' => [
             $key => ['handle' => $product->handle, 'size' => 'M', 'quantity' => 1],

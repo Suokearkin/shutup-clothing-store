@@ -16,6 +16,5 @@ class Subscriber extends Model
         return URL::signedRoute('newsletter.unsubscribe', ['subscriber' => $this->id]);
     }
 
-
     protected $fillable = ['email', 'source'];
 }
