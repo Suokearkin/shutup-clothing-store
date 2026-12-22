@@ -120,8 +120,9 @@ jobs:
           php artisan test 2>&1 | tee run.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            # Surface the first errors as annotations so they show on the run summary.
-            grep -m 8 -E "FAIL|Error|Exception|SQLSTATE|✕|failed" run.log | while IFS= read -r line; do echo "::error::${line:0:500}"; done
+            # Put the start of the first failure on the run summary (the full log needs a login to read).
+            sed 's/\x1b\[[0-9;]*m//g' run.log | awk '/FAIL|Exception|SQLSTATE/{f=1} f' | head -40 | cut -c1-300 \
+              | awk 'BEGIN{ORS="%0A"} {print}' | { read -r msg; echo "::error::${msg}"; }
           fi
           exit "$rc"
 
@@ -171,8 +172,9 @@ jobs:
           php artisan dusk 2>&1 | tee run.log
           rc=${PIPESTATUS[0]}
           if [ "$rc" -ne 0 ]; then
-            # Surface the first errors as annotations so they show on the run summary.
-            grep -m 8 -E "FAIL|Error|Exception|SQLSTATE|✕|failed" run.log | while IFS= read -r line; do echo "::error::${line:0:500}"; done
+            # Put the start of the first failure on the run summary (the full log needs a login to read).
+            sed 's/\x1b\[[0-9;]*m//g' run.log | awk '/FAIL|Exception|SQLSTATE/{f=1} f' | head -40 | cut -c1-300 \
+              | awk 'BEGIN{ORS="%0A"} {print}' | { read -r msg; echo "::error::${msg}"; }
           fi
           exit "$rc"
 
