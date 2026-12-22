@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Order;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -48,6 +49,11 @@ class AuthController extends Controller
             'email' => $data['email'],
             'password' => Hash::make($data['password']),
         ]);
+
+        // Attach orders this email placed as a guest, so they show in order history.
+        Order::whereNull('user_id')
+            ->whereRaw('LOWER(customer_email) = ?', [mb_strtolower(trim($user->email))])
+            ->update(['user_id' => $user->id]);
 
         Auth::login($user);
 
