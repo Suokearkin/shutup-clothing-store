@@ -127,10 +127,15 @@ class ProductController extends Controller
 
     private function validateData(Request $request, ?Product $product = null): array
     {
+        // Slug first, so uniqueness is checked against the value actually stored.
+        $request->merge([
+            'handle' => Str::slug((string) ($request->input('handle') ?: $request->input('title', ''))),
+        ]);
+
         $validated = $request->validate([
             'title' => ['required', 'string', 'max:255'],
             'handle' => [
-                'nullable',
+                'required',
                 'string',
                 'max:255',
                 Rule::unique('products', 'handle')->ignore($product?->id),
@@ -142,10 +147,6 @@ class ProductController extends Controller
             'collection' => ['nullable', 'string', Rule::in($this->collectionOptions())],
             'available' => ['sometimes', 'boolean'],
         ]);
-
-        $validated['handle'] = $validated['handle'] !== null && $validated['handle'] !== ''
-            ? Str::slug($validated['handle'])
-            : Str::slug($validated['title']);
 
         $validated['sizes'] = collect(explode(',', $validated['sizes']))
             ->map(fn ($size) => trim($size))

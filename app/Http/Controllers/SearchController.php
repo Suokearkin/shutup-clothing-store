@@ -15,10 +15,13 @@ class SearchController extends Controller
             return response()->json(['products' => []]);
         }
 
+        // Escape LIKE wildcards so a literal % or _ in the query matches itself.
+        $like = '%' . str_replace(['!', '%', '_'], ['!!', '!%', '!_'], $q) . '%';
+
         $products = Product::where('available', true)
-            ->where(function ($query) use ($q) {
-                $query->where('title', 'like', "%{$q}%")
-                    ->orWhere('collection', 'like', "%{$q}%");
+            ->where(function ($query) use ($like) {
+                $query->whereRaw("title like ? escape '!'", [$like])
+                    ->orWhereRaw("collection like ? escape '!'", [$like]);
             })
             ->orderBy('sort_order')
             ->limit(8)

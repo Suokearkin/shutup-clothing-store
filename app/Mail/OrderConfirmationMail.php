@@ -30,7 +30,18 @@ class OrderConfirmationMail extends Mailable implements ShouldQueue
     {
         return new Content(
             view: 'emails.order-confirmation',
+            with: ['shipping' => $this->shippingAmount()],
         );
+    }
+
+    /**
+     * Shipping isn't stored separately; it's whatever the total adds on top of the items.
+     */
+    public function shippingAmount(): float
+    {
+        $subtotal = $this->order->items->sum(fn ($item) => $item->price * $item->quantity);
+
+        return max(0.0, round((float) $this->order->total - (float) $subtotal, 2));
     }
 
     /**

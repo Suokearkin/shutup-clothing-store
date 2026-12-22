@@ -10,6 +10,7 @@ use App\Services\CartService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -34,11 +35,6 @@ class CartController extends Controller
 
     public function add(Request $request, Product $product)
     {
-        $data = $request->validate([
-            'size' => ['nullable', 'string', 'max:20', Rule::in($product->sizes ?: [])],
-            'quantity' => 'nullable|integer|min:1|max:20',
-        ]);
-
         if (! $product->isPurchasable()) {
             if ($request->wantsJson()) {
                 return $this->drawerResponse($request);
@@ -46,6 +42,16 @@ class CartController extends Controller
 
             return back()->with('error', 'That item is sold out.');
         }
+
+        $data = $request->validate([
+            'size' => [
+                empty($product->sizes) ? 'nullable' : 'required',
+                'string',
+                'max:20',
+                Rule::in($product->sizes ?: []),
+            ],
+            'quantity' => 'nullable|integer|min:1|max:20',
+        ]);
 
         $size = $data['size'] ?? null;
         $quantity = min($data['quantity'] ?? 1, $product->stock);
@@ -152,11 +158,10 @@ class CartController extends Controller
             return back()->with('error', 'Your cart is empty.');
         }
 
-        $shipping = CartService::shippingFor((float) $cart['total']);
         $fullAddress = trim($data['address'] . ', ' . $data['city'] . (($data['postal_code'] ?? null) ? ' ' . $data['postal_code'] : ''), ', ');
 
         try {
-            $order = DB::transaction(function () use ($data, $fullAddress, $cart, $shipping) {
+            $order = DB::transaction(function () use ($data, $fullAddress, $cart) {
                 // Lock every product row involved before checking stock, so two
                 // concurrent checkouts can't both read "in stock" and oversell.
                 $productIds = collect($cart['items'])->map(fn ($item) => $item['product']->id)->unique();
@@ -169,24 +174,32 @@ class CartController extends Controller
                     }
                 }
 
+                // Price everything from the locked rows, not the pre-lock cart copy.
+                $subtotal = 0;
+                foreach ($cart['items'] as $item) {
+                    $subtotal += $lockedProducts->get($item['product']->id)->price * $item['quantity'];
+                }
+                $shipping = CartService::shippingFor((float) $subtotal);
+
                 $order = Order::create([
                     'customer_name' => trim($data['first_name'] . ' ' . $data['last_name']),
                     'customer_email' => $data['customer_email'],
                     'address' => $fullAddress,
-                    'total' => $cart['total'] + $shipping,
+                    'total' => $subtotal + $shipping,
                     'status' => 'pending',
                     'user_id' => auth()->id(),
                 ]);
 
                 foreach ($cart['items'] as $item) {
-                    $lockedProducts->get($item['product']->id)->decrement('stock', $item['quantity']);
+                    $locked = $lockedProducts->get($item['product']->id);
+                    $locked->decrement('stock', $item['quantity']);
 
                     OrderItem::create([
                         'order_id' => $order->id,
                         'product_id' => $item['product']->id,
-                        'title' => $item['product']->title,
+                        'title' => $locked->title,
                         'size' => $item['size'],
-                        'price' => $item['product']->price,
+                        'price' => $locked->price,
                         'quantity' => $item['quantity'],
                     ]);
                 }
@@ -197,7 +210,16 @@ class CartController extends Controller
             return back()->with('error', $e->getMessage());
         }
 
-        Mail::to($order->customer_email)->queue(new OrderConfirmationMail($order));
+        // The order is already committed; a mail/queue failure must not block
+        // the confirmation or leave the cart uncleared (a retry would double-order).
+        try {
+            Mail::to($order->customer_email)->queue(new OrderConfirmationMail($order));
+        } catch (\Throwable $e) {
+            Log::error('Order confirmation email could not be queued.', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         $request->session()->forget('cart');
         $request->session()->push('placed_order_ids', $order->id);

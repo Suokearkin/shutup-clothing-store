@@ -22,6 +22,12 @@
             </tr>
         @endforeach
         <tr>
+            <td style="padding: 6px 0; font-size: 12px; border-bottom: 1px solid #eee;">Shipping</td>
+            <td style="padding: 6px 0; font-size: 12px; text-align: right; border-bottom: 1px solid #eee;">
+                {{ $shipping > 0 ? '$' . number_format($shipping, 2) : 'Free' }}
+            </td>
+        </tr>
+        <tr>
             <td style="padding: 10px 0; font-size: 13px; font-weight: 500;">Total</td>
             <td style="padding: 10px 0; font-size: 13px; font-weight: 500; text-align: right;">
                 ${{ number_format($order->total, 2) }}

@@ -349,6 +349,17 @@
                 }
             }
 
+            function showError(message) {
+                var old = bodyEl.querySelector('.cd__error');
+                if (old) { old.remove(); }
+                var p = document.createElement('p');
+                p.className = 'cd__error';
+                p.setAttribute('role', 'alert');
+                p.style.cssText = 'color:#b91c1c;font-size:12px;padding:12px 0;';
+                p.textContent = message;
+                bodyEl.insertBefore(p, bodyEl.firstChild);
+            }
+
             function request(url, options) {
                 options = options || {};
                 var headers = Object.assign({
@@ -356,8 +367,19 @@
                     'X-CSRF-TOKEN': csrfToken,
                 }, options.headers || {});
                 return fetch(url, Object.assign({}, options, { headers: headers }))
-                    .then(function (r) { return r.json(); })
-                    .then(renderDrawer);
+                    .then(function (r) {
+                        return r.json().catch(function () { return {}; }).then(function (data) {
+                            if (!r.ok || typeof data.items_html !== 'string') {
+                                var first = data && data.errors ? Object.values(data.errors)[0] : null;
+                                var msg = (first && first[0]) || 'Something went wrong. Please try again.';
+                                if (r.status === 419) { msg = 'Your session expired. Please refresh the page.'; }
+                                throw new Error(msg);
+                            }
+                            return data;
+                        });
+                    })
+                    .then(renderDrawer)
+                    .catch(function (err) { showError(err.message || 'Something went wrong. Please try again.'); });
             }
 
             function openDrawer() {
