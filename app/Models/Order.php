@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Support\Like;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -30,6 +32,33 @@ class Order extends Model
         'delivered' => [],
         'cancelled' => [],
     ];
+
+    public function scopeWithStatus(Builder $query, ?string $status): Builder
+    {
+        return in_array($status, self::STATUSES, true) ? $query->where('status', $status) : $query;
+    }
+
+    /**
+     * Match an order number ("42" or "#42") or part of the customer's name or email.
+     */
+    public function scopeSearch(Builder $query, string $term): Builder
+    {
+        $term = trim($term);
+        if ($term === '') {
+            return $query;
+        }
+
+        $like = Like::contains($term);
+        $number = ltrim($term, '#');
+
+        return $query->where(function (Builder $q) use ($like, $number) {
+            if ($number !== '' && ctype_digit($number)) {
+                $q->orWhere('id', (int) $number);
+            }
+            $q->orWhereRaw("customer_name like ? escape '!'", [$like])
+                ->orWhereRaw("customer_email like ? escape '!'", [$like]);
+        });
+    }
 
     public function canTransitionTo(string $status): bool
     {

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ReadsListFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
@@ -14,11 +15,21 @@ use Illuminate\View\View;
 
 class ProductController extends Controller
 {
-    public function index(): View
-    {
-        $products = Product::orderBy('sort_order')->paginate(20);
+    use ReadsListFilters;
 
-        return view('admin.products.index', compact('products'));
+    public function index(Request $request): View
+    {
+        $availability = $this->choice($request, 'availability', ['in_stock', 'sold_out']);
+        $q = $this->searchTerm($request);
+
+        $products = Product::withAvailability($availability)
+            ->search($q)
+            ->orderBy('sort_order')
+            ->orderBy('id')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.products.index', compact('products', 'availability', 'q'));
     }
 
     public function create(): View

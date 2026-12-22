@@ -5,6 +5,16 @@
 @section('content')
 <h1 class="text-[20px] font-normal mb-6">Contact messages</h1>
 
+@include('admin._filters', [
+    'action' => route('admin.contact-messages.index'),
+    'placeholder' => 'Name or email',
+    'q' => $q,
+    'filterName' => 'state',
+    'filterValue' => $state,
+    'filterLabel' => 'Status',
+    'filterOptions' => ['unread' => 'Unread', 'read' => 'Read'],
+])
+
 <table class="w-full text-[13px]">
     <thead>
         <tr class="text-left text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] border-b border-[#eee]">
@@ -34,7 +44,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="6" class="py-6 text-[#8c8c8c]">No messages yet.</td>
+                <td colspan="6" class="py-6 text-[#8c8c8c]">{{ ($q !== '' || $state) ? 'No messages match your filters.' : 'No messages yet.' }}</td>
             </tr>
         @endforelse
     </tbody>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Http\Controllers\Admin\Concerns\ReadsListFilters;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Mail\OrderStatusUpdatedMail;
@@ -15,11 +16,21 @@ use Illuminate\View\View;
 
 class OrderController extends Controller
 {
-    public function index(): View
-    {
-        $orders = Order::orderBy('created_at', 'desc')->paginate(20);
+    use ReadsListFilters;
 
-        return view('admin.orders.index', compact('orders'));
+    public function index(Request $request): View
+    {
+        $status = $this->choice($request, 'status', Order::STATUSES);
+        $q = $this->searchTerm($request);
+
+        $orders = Order::withStatus($status)
+            ->search($q)
+            ->orderBy('created_at', 'desc')
+            ->orderBy('id', 'desc')
+            ->paginate(20)
+            ->withQueryString();
+
+        return view('admin.orders.index', compact('orders', 'status', 'q'));
     }
 
     public function show(Order $order): View

@@ -5,6 +5,16 @@
 @section('content')
 <h1 class="text-[20px] font-normal mb-6">Orders</h1>
 
+@include('admin._filters', [
+    'action' => route('admin.orders.index'),
+    'placeholder' => 'Order #, name or email',
+    'q' => $q,
+    'filterName' => 'status',
+    'filterValue' => $status,
+    'filterLabel' => 'Status',
+    'filterOptions' => collect(\App\Models\Order::STATUSES)->mapWithKeys(fn ($s) => [$s => ucfirst($s)])->all(),
+])
+
 <table class="w-full text-[13px]">
     <thead>
         <tr class="text-left text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] border-b border-[#eee]">
@@ -30,7 +40,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="6" class="py-6 text-[#8c8c8c]">No orders yet.</td>
+                <td colspan="6" class="py-6 text-[#8c8c8c]">{{ ($q !== '' || $status) ? 'No orders match your filters.' : 'No orders yet.' }}</td>
             </tr>
         @endforelse
     </tbody>

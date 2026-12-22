@@ -10,6 +10,16 @@
     </a>
 </div>
 
+@include('admin._filters', [
+    'action' => route('admin.products.index'),
+    'placeholder' => 'Title or handle',
+    'q' => $q,
+    'filterName' => 'availability',
+    'filterValue' => $availability,
+    'filterLabel' => 'Stock',
+    'filterOptions' => ['in_stock' => 'In stock', 'sold_out' => 'Sold out'],
+])
+
 <table class="w-full text-[13px]">
     <thead>
         <tr class="text-left text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] border-b border-[#eee]">
@@ -22,7 +32,7 @@
         </tr>
     </thead>
     <tbody>
-        @foreach ($products as $product)
+        @forelse ($products as $product)
             <tr class="border-b border-[#eee]">
                 <td class="py-3 pr-4">{{ $product->title }}</td>
                 <td class="py-3 pr-4">${{ number_format($product->price, 2) }}</td>
@@ -38,7 +48,11 @@
                     </form>
                 </td>
             </tr>
-        @endforeach
+        @empty
+            <tr>
+                <td colspan="6" class="py-6 text-[#8c8c8c]">{{ ($q !== '' || $availability) ? 'No products match your filters.' : 'No products yet.' }}</td>
+            </tr>
+        @endforelse
     </tbody>
 </table>
 

@@ -73,10 +73,10 @@ Browser-side JavaScript (cart drawer, search) is only checked by asserting on pa
 - Dashboard: order count, revenue (excludes cancelled orders), product, sold-out, subscriber
   and unread-message counts, recent orders.
 - Products: create, edit, delete. Image uploads (JPEG, PNG, WebP, max 4 MB), per-image removal,
-  at least one image required, stock, sizes, collection, `sort_order`. Uploaded files are
+  at least one image required, stock, sizes, collection, `sort_order`. The list filters by stock (in stock / sold out) and searches title or handle. Uploaded files are
   cleaned up if the save fails.
-- Orders: list and detail, status changes.
-- Contact messages and newsletter subscribers (read-only lists).
+- Orders: list and detail, status changes. The list filters by status and searches order number, name or email.
+- Contact messages (filter unread/read, search name or email) and newsletter subscribers (read-only list).
 
 ## How checkout works
 
@@ -140,7 +140,7 @@ and checkout 5 a minute; register, reset-password, contact and newsletter 10 a m
 - No email when an order is marked delivered (confirmation, shipped and cancelled do send one).
 - Stock is a single number per product, not per size.
 - No newsletter is sent by the app yet. When one is, put `$subscriber->unsubscribeUrl()` in its footer (the link flow exists).
-- Admin lists have no search or filtering.
+- The subscribers list has no search or filtering.
 
 ## Deployment
 
