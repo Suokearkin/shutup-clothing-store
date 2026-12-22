@@ -63,7 +63,7 @@
                 @foreach ($product->sizes as $size)
                     <label class="cursor-pointer shrink-0">
                         <input type="radio" name="size" value="{{ $size }}" class="peer sr-only" @checked($loop->first) required>
-                        <span class="w-9 h-9 flex items-center justify-center rounded-full border border-[#e5e5e5] text-[11px] text-blue-600 peer-checked:bg-[#111] peer-checked:text-white peer-checked:border-[#111] transition-colors">
+                        <span class="w-9 h-9 flex items-center justify-center rounded-full border border-[#e5e5e5] text-[11px] peer-checked:bg-[#111] peer-checked:text-white peer-checked:border-[#111] transition-colors">
                             {{ $size }}
                         </span>
                     </label>

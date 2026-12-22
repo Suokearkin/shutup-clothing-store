@@ -257,4 +257,15 @@ class RemainingFixesTest extends TestCase
 
         $this->post('/login', ['email' => ['x'], 'password' => 'p'])->assertStatus(429);
     }
+
+    // E-2
+    public function test_size_buttons_have_no_stray_blue_text(): void
+    {
+        $product = Product::factory()->create(['sizes' => ['S', 'M']]);
+
+        $html = $this->get("/products/{$product->handle}")->assertOk()->getContent();
+
+        $this->assertStringContainsString('peer-checked:bg-[#111]', $html);
+        $this->assertStringNotContainsString('text-blue-600', $html);
+    }
 }
