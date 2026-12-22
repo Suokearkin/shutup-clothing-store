@@ -164,6 +164,7 @@ class CartController extends Controller
                     'address' => $fullAddress,
                     'total' => $cart['total'] + $shipping,
                     'status' => 'pending',
+                    'user_id' => auth()->id(),
                 ]);
 
                 foreach ($cart['items'] as $item) {

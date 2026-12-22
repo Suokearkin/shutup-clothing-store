@@ -65,6 +65,8 @@ class AuthController extends Controller
 
     public function showAccount()
     {
-        return view('auth.account');
+        $orders = auth()->user()->orders()->with('items')->latest()->get();
+
+        return view('auth.account', compact('orders'));
     }
 }

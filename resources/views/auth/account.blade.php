@@ -15,6 +15,24 @@
         <a href="{{ route('admin.dashboard') }}" class="block text-[11px] uppercase tracking-[0.1em] py-2 border-b border-[#eee] hover:opacity-60">Admin panel</a>
     @endif
 
+    <h2 class="text-[13px] uppercase tracking-[0.1em] text-[#8c8c8c] mt-10 mb-3">Order history</h2>
+
+    @if ($orders->isEmpty())
+        <p class="text-[13px] text-[#8c8c8c]">You haven't placed any orders yet.</p>
+    @else
+        <ul>
+            @foreach ($orders as $order)
+                <li class="flex items-center justify-between py-3 border-b border-[#eee] text-[13px]">
+                    <div>
+                        <span class="block">Order #{{ $order->id }}</span>
+                        <span class="block text-[11px] text-[#8c8c8c]">{{ $order->created_at->format('M j, Y') }} &middot; {{ ucfirst($order->status) }}</span>
+                    </div>
+                    <span>${{ number_format($order->total, 2) }}</span>
+                </li>
+            @endforeach
+        </ul>
+    @endif
+
     <form method="POST" action="{{ route('logout') }}" class="mt-6">
         @csrf
         <button type="submit" class="text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] hover:text-[#111]">Log out</button>
