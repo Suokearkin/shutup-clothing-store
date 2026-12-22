@@ -7,6 +7,7 @@ use App\Http\Controllers\Controller;
 use App\Mail\OrderStatusUpdatedMail;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\StockMovement;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +64,10 @@ class OrderController extends Controller
 
             if ($new === 'cancelled') {
                 foreach ($locked->items()->whereNotNull('product_id')->get() as $item) {
-                    Product::whereKey($item->product_id)->increment('stock', $item->quantity);
+                    // Lock the product first (same order as checkout), then put the units back on their size.
+                    $product = Product::whereKey($item->product_id)->lockForUpdate()->first();
+                    $product?->lockSizeStocks()
+                        ->changeStock($item->size, $item->quantity, StockMovement::CANCEL, $locked->id, auth()->id());
                 }
             }
 

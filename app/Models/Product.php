@@ -76,6 +76,129 @@ class Product extends Model
         return 'handle';
     }
 
+    public function sizeStocks(): HasMany
+    {
+        return $this->hasMany(ProductSizeStock::class);
+    }
+
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
+    public function hasSizes(): bool
+    {
+        return ! empty($this->sizes);
+    }
+
+    /**
+     * Whether stock is tracked per size. A product with sizes but no per-size
+     * rows (not set up yet) still shares one pool, products.stock, across sizes.
+     */
+    public function usesSizeStock(): bool
+    {
+        return $this->hasSizes() && $this->sizeStocks->isNotEmpty();
+    }
+
+    /**
+     * Units available of one size (or of the whole product when stock isn't per size).
+     */
+    public function stockFor(?string $size): int
+    {
+        if (! $this->usesSizeStock()) {
+            return max(0, (int) $this->stock);
+        }
+
+        return max(0, (int) ($this->sizeStocks->firstWhere('size', $size)?->stock ?? 0));
+    }
+
+    /**
+     * Re-read the size rows with a row lock. Call inside a transaction, after
+     * locking this product's own row, before reading or changing stock.
+     */
+    public function lockSizeStocks(): static
+    {
+        $this->setRelation('sizeStocks', $this->sizeStocks()->lockForUpdate()->get());
+
+        return $this;
+    }
+
+    /**
+     * Add (or, with a negative $delta, remove) stock for a size, keep products.stock
+     * equal to the total, and log it. Run inside a transaction after lockSizeStocks().
+     */
+    public function changeStock(?string $size, int $delta, string $reason, ?int $orderId = null, ?int $userId = null): void
+    {
+        if ($this->usesSizeStock()) {
+            $row = $this->sizeStocks->firstWhere('size', $size);
+
+            // A size that has since been removed from the product has nowhere to go back to.
+            if (! $row) {
+                return;
+            }
+
+            $row->update(['stock' => max(0, $row->stock + $delta)]);
+            $this->update(['stock' => (int) $this->sizeStocks->sum('stock')]);
+            $after = $row->stock;
+        } else {
+            $this->update(['stock' => max(0, $this->stock + $delta)]);
+            $after = $this->stock;
+        }
+
+        StockMovement::create([
+            'product_id' => $this->id,
+            'size' => $size,
+            'change' => $delta,
+            'stock_after' => $after,
+            'reason' => $reason,
+            'order_id' => $orderId,
+            'user_id' => $userId,
+        ]);
+    }
+
+    /**
+     * Set the stock of every size at once (the admin form). Sizes not in the map
+     * are dropped; products.stock becomes the total. Each change is logged.
+     *
+     * @param  array<string, int>  $stocks  size => units, in display order
+     */
+    public function replaceSizeStocks(array $stocks, ?int $userId = null): void
+    {
+        $this->lockSizeStocks();
+        $existing = $this->sizeStocks->keyBy('size');
+
+        foreach ($existing as $size => $row) {
+            if (! array_key_exists($size, $stocks)) {
+                if ($row->stock > 0) {
+                    $this->logMovement($size, -$row->stock, 0, StockMovement::ADMIN, $userId);
+                }
+                $row->delete();
+            }
+        }
+
+        foreach ($stocks as $size => $units) {
+            $size = (string) $size;
+            $before = $existing->get($size)?->stock ?? 0;
+
+            $this->sizeStocks()->updateOrCreate(['size' => $size], ['stock' => $units]);
+
+            if ($units !== $before) {
+                $this->logMovement($size, $units - $before, $units, StockMovement::ADMIN, $userId);
+            }
+        }
+
+        $this->unsetRelation('sizeStocks');
+        $this->update(['stock' => $stocks ? array_sum($stocks) : $this->stock]);
+    }
+
+    private function logMovement(?string $size, int $change, int $after, string $reason, ?int $userId): void
+    {
+        StockMovement::create([
+            'product_id' => $this->id, 'size' => $size, 'change' => $change,
+            'stock_after' => $after, 'reason' => $reason, 'user_id' => $userId,
+        ]);
+    }
+
     public function handleRedirects(): HasMany
     {
         return $this->hasMany(ProductHandleRedirect::class);

@@ -98,7 +98,7 @@ your normal one). Failure screenshots land in `tests/Browser/screenshots`. CI ru
 - Dashboard: order count, revenue (excludes cancelled orders), product, sold-out, subscriber
   and unread-message counts, recent orders.
 - Products: create, edit, delete. Image uploads (JPEG, PNG, WebP, max 4 MB), per-image removal,
-  at least one image required, stock, sizes, collection, `sort_order`. The list filters by stock (in stock / sold out) and searches title or handle. Uploaded files are
+  at least one image required, sizes with stock per size, collection, `sort_order`. The list filters by stock (in stock / sold out) and searches title or handle. Uploaded files are
   cleaned up if the save fails.
 - Orders: list and detail, status changes. The list filters by status and searches order number, name or email.
 - Contact messages (filter unread/read, search name or email) and newsletter subscribers (read-only list).
@@ -138,10 +138,15 @@ commits; a queue failure is logged and never fails the admin's update.
 | `product_handle_redirects` | Former handles of renamed products (`handle` unique, `product_id` cascades on delete). `/products/{old}` answers 301 to the current URL; carts and admin URLs holding an old handle keep working; other products can't take an active old handle. |
 | `orders` | Customer name, email, address, `total`, `status`, nullable `user_id`. |
 | `order_items` | Snapshot of title, size, price and quantity; `product_id` is nullable and becomes `NULL` if the product is deleted, so history survives. |
+| `product_size_stocks` | Stock per product and size (unique pair). `products.stock` is kept equal to their total. A product with sizes but no rows here (not set up yet) shares one pool, `products.stock`, across its sizes. |
+| `stock_movements` | Log of every stock change: product, size, change, stock afterwards, reason (`checkout`, `cancel`, `admin`), and the order or admin involved. |
 | `contact_messages` | Contact form submissions, with `read_at`. |
 | `subscribers` | Newsletter emails (unique). |
 
-A product is **purchasable** when `available` is true and `stock` is above 0 (`Product::isPurchasable()`).
+A product is **purchasable** when `available` is true and `stock` (the total over its sizes) is above 0
+(`Product::isPurchasable()`). Each size is sold out on its own: `Product::stockFor($size)` is what the
+product page, cart, checkout and cancel/restock use. Admin enters sizes as `S:10, M:5, L:0`; a size
+with no number takes a share of the "Starting stock" field.
 
 ## Code map
 
@@ -164,9 +169,9 @@ and checkout 5 a minute; register, reset-password, contact and newsletter 10 a m
 
 - No real payment provider (demo checkout only).
 - No email verification (password reset and change-password do exist).
-- Guest orders are not linked to an account registered later with the same email.
+- Guest orders are linked to an account registered later with the same email, without verifying that the email is theirs.
 - No email when an order is marked delivered (confirmation, shipped and cancelled do send one).
-- Stock is a single number per product, not per size.
+- Stock changes are logged (`stock_movements`) but there is no admin screen for the log yet.
 - No newsletter is sent by the app yet. When one is, put `$subscriber->unsubscribeUrl()` in its footer (the link flow exists).
 - The subscribers list has no search or filtering.
 

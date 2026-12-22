@@ -28,8 +28,9 @@
     </div>
 
     <div class="mb-4">
-        <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Stock (units available)</label>
+        <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Starting stock</label>
         <input type="number" step="1" min="0" name="stock" value="{{ old('stock', $product->stock ?? 0) }}" class="w-full border border-[#ddd] px-3 py-2 text-[13px]">
+        <p class="text-[11px] text-[#8c8c8c] mt-1">Shared between sizes that have no quantity below. Once sizes have a quantity, the total is worked out from them.</p>
     </div>
 
     <div class="mb-4">
@@ -38,8 +39,14 @@
     </div>
 
     <div class="mb-4">
-        <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Sizes (comma-separated, e.g. S, M, L, XL)</label>
-        <input type="text" name="sizes" value="{{ old('sizes', is_array($product->sizes) ? implode(', ', $product->sizes) : '') }}" class="w-full border border-[#ddd] px-3 py-2 text-[13px]">
+        <label class="block text-[11px] uppercase tracking-[0.1em] text-[#8c8c8c] mb-1">Sizes and stock per size, e.g. S:10, M:5, L:0</label>
+        @php
+            $sizesValue = is_array($product->sizes)
+                ? collect($product->sizes)->map(fn ($size) => $product->usesSizeStock() ? $size.':'.$product->stockFor($size) : $size)->implode(', ')
+                : '';
+        @endphp
+        <input type="text" name="sizes" value="{{ old('sizes', $sizesValue) }}" class="w-full border border-[#ddd] px-3 py-2 text-[13px]">
+        <p class="text-[11px] text-[#8c8c8c] mt-1">A size with 0 shows as sold out; the others can still be bought. Leave off the number to use the starting stock.</p>
     </div>
 
     <div class="mb-4">

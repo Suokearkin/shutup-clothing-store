@@ -225,7 +225,11 @@ filled-in placeholder values is sufficient to stand up a working production
    `php artisan migrate`. Set real stock in Admin > Products, or in bulk:
    `php artisan tinker --execute="App\Models\Product::query()->update(['stock' => 50]);"`
    (replace 50 with the real figure). Seeded demo products already get a stock
-   of 50.
+   of 50. Stock is now tracked per size: the migration splits each product's existing
+   stock evenly across its sizes (the total is unchanged). Check the split in
+   Admin > Products and edit it, e.g. `S:10, M:5, L:0`. The bulk `update(['stock' => 50])`
+   above only changes the total and is ignored for products that have per-size rows, so
+   use the admin form for those.
 4. **Create an admin user**: registration never grants admin rights. Register a
    normal account on `/register`, then promote it on the server:
    `php artisan tinker --execute="App\Models\User::where('email', 'you@example.com')->update(['is_admin' => true]);"`

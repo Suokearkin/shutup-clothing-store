@@ -18,10 +18,10 @@ class ProductHandleRedirectTest extends TestCase
     private function rename(Product $product, string $newHandle, array $extra = [])
     {
         return $this->actingAs(User::factory()->create(['is_admin' => true]))
-            ->put("/admin/products/{$product->fresh()->handle}", [
+            ->put("/admin/products/{$product->fresh()->handle}", array_merge([
                 'title' => $product->title, 'handle' => $newHandle, 'price' => 10,
                 'stock' => 5, 'sizes' => 'S, M', 'available' => 1,
-            ] + $extra);
+            ], $extra));
     }
 
     public function test_renaming_a_handle_keeps_the_old_url_working_with_a_301(): void

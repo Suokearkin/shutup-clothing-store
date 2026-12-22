@@ -121,7 +121,7 @@ class ProductSeeder extends Seeder
         ];
 
         foreach ($products as $index => $data) {
-            Product::updateOrCreate(
+            $product = Product::updateOrCreate(
                 ['handle' => $data['handle']],
                 [
                     'title' => $data['title'],
@@ -135,6 +135,12 @@ class ProductSeeder extends Seeder
                     'sort_order' => $index,
                 ]
             );
+
+            // Spread the stock over the sizes, once; a re-seed keeps any per-size edits.
+            if (! $product->sizeStocks()->exists()) {
+                $perSize = intdiv((int) $product->stock, max(1, count($data['sizes'])));
+                $product->replaceSizeStocks(array_fill_keys($data['sizes'], $perSize));
+            }
         }
     }
 }

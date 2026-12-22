@@ -19,6 +19,9 @@ features, checkout flow and data model. `DEPLOYMENT.md` covers production.
   the raw `images` column.
 - Cart lines are keyed with `CartService::lineKey()`. Never build keys by hand.
 - Money is `decimal(10,2)`; round to cents in code.
+- Stock is per size: read it with `Product::stockFor($size)` and change it only with
+  `Product::changeStock()` (inside a transaction, after locking the product row and calling
+  `lockSizeStocks()`). Never write `products.stock` directly for a sized product; it is the synced total.
 - Checkout and order-status changes use database transactions with `lockForUpdate()`. Keep
   stock changes inside them.
 - Escape output in Blade with `{{ }}`. Build DOM nodes in JavaScript with `textContent`, not

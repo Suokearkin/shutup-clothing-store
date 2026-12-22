@@ -60,10 +60,12 @@
 
         @if (! empty($product->sizes))
             <div class="flex items-center justify-center gap-2">
+                @php($firstInStock = collect($product->sizes)->first(fn ($s) => $product->stockFor($s) > 0))
                 @foreach ($product->sizes as $size)
-                    <label class="cursor-pointer shrink-0">
-                        <input type="radio" name="size" value="{{ $size }}" class="peer sr-only" @checked($loop->first) required>
-                        <span class="w-9 h-9 flex items-center justify-center rounded-full border border-[#e5e5e5] text-[11px] peer-checked:bg-[#111] peer-checked:text-white peer-checked:border-[#111] transition-colors">
+                    @php($sizeSoldOut = $product->stockFor($size) <= 0)
+                    <label class="{{ $sizeSoldOut ? 'cursor-not-allowed' : 'cursor-pointer' }} shrink-0" @if ($sizeSoldOut) title="{{ $size }} is sold out" @endif>
+                        <input type="radio" name="size" value="{{ $size }}" class="peer sr-only" @checked($size === $firstInStock) @disabled($sizeSoldOut) required>
+                        <span class="w-9 h-9 flex items-center justify-center rounded-full border border-[#e5e5e5] text-[11px] peer-checked:bg-[#111] peer-checked:text-white peer-checked:border-[#111] peer-disabled:opacity-40 peer-disabled:line-through transition-colors">
                             {{ $size }}
                         </span>
                     </label>

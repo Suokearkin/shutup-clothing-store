@@ -6,6 +6,7 @@ use App\Mail\OrderConfirmationMail;
 use App\Models\Order;
 use App\Models\OrderItem;
 use App\Models\Product;
+use App\Models\StockMovement;
 use App\Services\CartService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -52,8 +53,20 @@ class CartController extends Controller
         ]);
 
         $size = $data['size'] ?? null;
-        $quantity = min($data['quantity'] ?? 1, $product->stock);
-        $maxQuantity = min(CartService::MAX_ITEM_QUANTITY, $product->stock);
+        $inStock = $product->stockFor($size);
+
+        if ($inStock <= 0) {
+            $message = "Size {$size} is sold out.";
+
+            if ($request->wantsJson()) {
+                return response()->json(['message' => $message], 422);
+            }
+
+            return back()->with('error', $message);
+        }
+
+        $quantity = min($data['quantity'] ?? 1, $inStock);
+        $maxQuantity = min(CartService::MAX_ITEM_QUANTITY, $inStock);
 
         $cart = $request->session()->get('cart', []);
         $key = CartService::lineKey($product->handle, $size);
@@ -98,7 +111,7 @@ class CartController extends Controller
             } else {
                 $product = Product::byHandles([$cart[$key]['handle']])->first();
                 $cart[$key]['quantity'] = $product
-                    ? min($data['quantity'], max(1, $product->stock))
+                    ? min($data['quantity'], max(1, $product->stockFor($cart[$key]['size'] ?? null)))
                     : $data['quantity'];
             }
             $request->session()->put('cart', $cart);
@@ -171,11 +184,14 @@ class CartController extends Controller
                 // concurrent checkouts can't both read "in stock" and oversell.
                 $productIds = collect($cart['items'])->map(fn ($item) => $item['product']->id)->unique();
                 $lockedProducts = Product::whereIn('id', $productIds)->lockForUpdate()->get()->keyBy('id');
+                $lockedProducts->each->lockSizeStocks();
 
                 foreach ($cart['items'] as $item) {
                     $locked = $lockedProducts->get($item['product']->id);
-                    if (! $locked || $locked->stock < $item['quantity']) {
-                        throw new \RuntimeException("Sorry, \"{$item['product']->title}\" doesn't have enough stock left.");
+                    if (! $locked || $locked->stockFor($item['size']) < $item['quantity']) {
+                        $what = $locked && $locked->usesSizeStock() ? "{$item['product']->title} in size {$item['size']}" : $item['product']->title;
+
+                        throw new \RuntimeException("Sorry, \"{$what}\" doesn't have enough stock left.");
                     }
                 }
 
@@ -198,7 +214,7 @@ class CartController extends Controller
 
                 foreach ($cart['items'] as $item) {
                     $locked = $lockedProducts->get($item['product']->id);
-                    $locked->decrement('stock', $item['quantity']);
+                    $locked->changeStock($item['size'], -$item['quantity'], StockMovement::CHECKOUT, $order->id, auth()->id());
 
                     OrderItem::create([
                         'order_id' => $order->id,
@@ -283,9 +299,18 @@ class CartController extends Controller
                 continue;
             }
 
-            $quantity = min($entry['quantity'], $product->stock, CartService::MAX_ITEM_QUANTITY);
+            $inStock = $product->stockFor($entry['size'] ?? null);
+            $label = $product->usesSizeStock() ? "{$product->title} ({$entry['size']})" : $product->title;
+
+            if ($inStock <= 0) {
+                $notices[] = "{$label} is sold out and was removed from your cart.";
+
+                continue;
+            }
+
+            $quantity = min($entry['quantity'], $inStock, CartService::MAX_ITEM_QUANTITY);
             if ($quantity < $entry['quantity']) {
-                $notices[] = "Only {$product->stock} of {$product->title} left; your quantity was reduced.";
+                $notices[] = "Only {$inStock} of {$label} left; your quantity was reduced.";
             }
 
             $entry['quantity'] = $quantity;

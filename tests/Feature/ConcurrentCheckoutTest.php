@@ -70,6 +70,7 @@ class ConcurrentCheckoutTest extends TestCase
             'stock' => 1,
             'sizes' => ['M'],
         ]);
+        $this->product->replaceSizeStocks(['M' => 1]); // the last unit of the size
 
         $startAt = microtime(true) + 3.0; // lets both workers boot and fill their carts first
         $workers = [
@@ -93,6 +94,7 @@ class ConcurrentCheckoutTest extends TestCase
         $this->assertNotEmpty($rejected[0]['error'], 'The losing checkout should be told why.');
 
         $this->assertSame(0, $this->product->fresh()->stock, 'Stock must not go negative.');
+        $this->assertSame(0, $this->product->fresh()->stockFor('M'));
         $this->assertSame(1, OrderItem::where('product_id', $this->product->id)->count());
         $this->assertSame(1, (int) OrderItem::where('product_id', $this->product->id)->sum('quantity'));
     }

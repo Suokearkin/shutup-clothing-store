@@ -37,7 +37,14 @@
                 <td class="py-3 pr-4">{{ $product->title }}</td>
                 <td class="py-3 pr-4">${{ number_format($product->price, 2) }}</td>
                 <td class="py-3 pr-4">{{ $product->collection ?? '—' }}</td>
-                <td class="py-3 pr-4">{{ $product->stock }}</td>
+                <td class="py-3 pr-4">
+                    {{ $product->stock }}
+                    @if ($product->usesSizeStock())
+                        <span class="block text-[11px] text-[#8c8c8c]">
+                            @foreach ($product->sizes as $size){{ $size }}: {{ $product->stockFor($size) }}@if (! $loop->last) · @endif @endforeach
+                        </span>
+                    @endif
+                </td>
                 <td class="py-3 pr-4">{{ $product->available ? 'Yes' : 'No' }}</td>
                 <td class="py-3 pr-4 text-right whitespace-nowrap">
                     <a href="{{ route('admin.products.edit', $product) }}" class="text-[11px] uppercase tracking-[0.1em] hover:opacity-60 mr-4">Edit</a>
